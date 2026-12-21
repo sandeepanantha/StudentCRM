@@ -1,0 +1,121 @@
+using Microsoft.AspNetCore.Mvc;
+using StudentCrm.Application.DTOs;
+using StudentCrm.Application.Interfaces;
+using StudentCrm.Domain.Entities;
+
+namespace StudentCrm.Api.Controllers;
+
+[ApiController]
+[Route("api/grades")]
+public class GradesController : ControllerBase
+{
+    private readonly IGradeEntryRepository _gradeEntryRepository;
+
+    public GradesController(IGradeEntryRepository gradeEntryRepository)
+    {
+        _gradeEntryRepository = gradeEntryRepository;
+    }
+
+    // GET /api/grades
+    [HttpGet]
+    public async Task<ActionResult<IEnumerable<GradeResponse>>> GetAll()
+    {
+        var gradeEntries = await _gradeEntryRepository.GetAllAsync();
+        return Ok(gradeEntries.Select(ToResponse));
+    }
+
+    // GET /api/grades/{id}
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<GradeResponse>> GetById(int id)
+    {
+        var gradeEntry = await _gradeEntryRepository.GetByIdAsync(id);
+        return gradeEntry is null ? NotFound() : Ok(ToResponse(gradeEntry));
+    }
+
+    // GET /api/grades/student/{studentId}
+    [HttpGet("student/{studentId:int}")]
+    public async Task<ActionResult<IEnumerable<GradeResponse>>> GetByStudent(int studentId)
+    {
+        var gradeEntries = await _gradeEntryRepository.GetGradesForStudentAsync(studentId, CancellationToken.None);
+        return Ok(gradeEntries.Select(ToResponse));
+    }
+
+    // GET /api/grades/class/{classSectionId}
+    [HttpGet("class/{classSectionId:int}")]
+    public async Task<ActionResult<IEnumerable<GradeResponse>>> GetByClass(int classSectionId)
+    {
+        var gradeEntries = await _gradeEntryRepository.GetGradesForClassSectionAsync(classSectionId, CancellationToken.None);
+        return Ok(gradeEntries.Select(ToResponse));
+    }
+
+    // GET /api/grades/student/{studentId}/final/{academicYearId}
+    [HttpGet("student/{studentId:int}/final/{academicYearId:int}")]
+    public async Task<ActionResult<IEnumerable<GradeResponse>>> GetFinalGrades(int studentId, int academicYearId)
+    {
+        var gradeEntries = await _gradeEntryRepository.GetFinalGradesForStudentAsync(studentId, academicYearId, CancellationToken.None);
+        return Ok(gradeEntries.Select(ToResponse));
+    }
+
+    // POST /api/grades
+    [HttpPost]
+    [ProducesResponseType(StatusCodes.Status201Created)]
+    public async Task<ActionResult<GradeResponse>> Create([FromBody] CreateGradeRequest request)
+    {
+        var gradeEntry = new GradeEntry(
+            request.StudentId,
+            request.ClassSectionId,
+            request.AssignmentName,
+            request.Score,
+            request.LetterGrade,
+            request.Date,
+            request.Notes
+        );
+
+        var createdGradeEntry = await _gradeEntryRepository.AddAsync(gradeEntry);
+        return CreatedAtAction(nameof(GetById), new { id = createdGradeEntry.Id }, ToResponse(createdGradeEntry));
+    }
+
+    // PUT /api/grades/{id}
+    [HttpPut("{id:int}")]
+    public async Task<ActionResult<GradeResponse>> Update(int id, [FromBody] UpdateGradeRequest request)
+    {
+        var gradeEntry = await _gradeEntryRepository.GetByIdAsync(id);
+        if (gradeEntry is null)
+        {
+            return NotFound();
+        }
+
+        gradeEntry.Update(
+            request.StudentId ?? gradeEntry.StudentId,
+            request.ClassSectionId ?? gradeEntry.ClassSectionId,
+            request.AssignmentName ?? gradeEntry.AssignmentName,
+            request.Score ?? gradeEntry.Score,
+            request.LetterGrade ?? gradeEntry.LetterGrade,
+            request.Date ?? gradeEntry.Date,
+            request.Notes ?? gradeEntry.Notes
+        );
+
+        var updatedGradeEntry = await _gradeEntryRepository.UpdateAsync(gradeEntry);
+        return Ok(ToResponse(updatedGradeEntry));
+    }
+
+    // DELETE /api/grades/{id}
+    [HttpDelete("{id:int}")]
+    public async Task<ActionResult> Delete(int id)
+    {
+        var deleted = await _gradeEntryRepository.DeleteAsync(id);
+        return deleted ? Ok() : NotFound();
+    }
+
+    private static GradeResponse ToResponse(GradeEntry gradeEntry) => new()
+    {
+        Id = gradeEntry.Id,
+        StudentId = gradeEntry.StudentId,
+        ClassSectionId = gradeEntry.ClassSectionId,
+        AssignmentName = gradeEntry.AssignmentName,
+        Score = gradeEntry.Score,
+        LetterGrade = gradeEntry.LetterGrade,
+        Date = gradeEntry.Date,
+        Notes = gradeEntry.Notes
+    };
+}

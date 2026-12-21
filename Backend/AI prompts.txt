@@ -1,0 +1,115 @@
+Run dotnet new commands via bash to create a Clean Architecture solution named StudentCrm in the current folder:
+1. dotnet new sln -n StudentCrm
+2. dotnet new classlib -n StudentCrm.Domain
+3. dotnet new classlib -n StudentCrm.Application
+4. dotnet new classlib -n StudentCrm.Infrastructure
+5. dotnet new webapi -n StudentCrm.Api --use-controllers
+6. Add all projects to the solution and wire references: Application -> Domain, Infrastructure -> Application, and Api -> Application & Infrastructure. Delete the default Class1.cs and WeatherForecast* files.
+
+-----------------------------------------
+
+In StudentCrm.Domain, create Entities/Student.cs with Id (Guid), FirstName, LastName, Email, EnrollmentDate (DateTime), and IsActive (bool).
+In StudentCrm.Application, create Interfaces/IStudentRepository.cs with async CRUD methods (GetAllAsync, GetByIdAsync, AddAsync, UpdateAsync, DeleteAsync) and DTOs/StudentDto.cs (CreateStudentRequest, UpdateStudentRequest, StudentResponse). Do not add extra layers or abstractions.
+
+
+------------
+
+Install Npgsql.EntityFrameworkCore.PostgreSQL and Microsoft.EntityFrameworkCore.Design in StudentCrm.Infrastructure (and Design in StudentCrm.Api).
+In StudentCrm.Infrastructure, create:
+1. Persistence/AppDbContext.cs with DbSet<Student> Students and a unique index on Email.
+2. Repositories/StudentRepository.cs implementing IStudentRepository.
+
+
+-----------------------
+
+In StudentCrm.Api:
+1. Create Controllers/StudentsController.cs with REST endpoints (GET /api/students, GET /api/students/{id}, POST /api/students, PUT /api/students/{id}, DELETE /api/students/{id}) using IStudentRepository.
+2. Register AppDbContext (using ConnectionStrings:DefaultConnection) and IStudentRepository in Program.cs. Also run dbContext.Database.EnsureCreated() on startup so tables auto-create without manual migrations.
+3. Add a placeholder Postgres connection string in appsettings.json and run dotnet build to verify everything compiles.
+
+----------------------------------------------------
+
+Create a multi-stage Dockerfile at the root for StudentCrm.Api (exposing port 8080) and a docker-compose.yml with two services:
+1. db: postgres:17-alpine with POSTGRES_DB=studentcrm, POSTGRES_USER=postgres, POSTGRES_PASSWORD=postgres, a named volume, and a pg_isready healthcheck.
+2. api: builds the Dockerfile, depends on db (condition: service_healthy), maps 8080:8080, and sets ConnectionStrings__DefaultConnection to connect to db.
+
+
+----------------------------
+
+
+Copy-Paste Prompts for Pi (One Step at a Time)
+
+Feed these small, bounded prompts to Pi sequentially so it writes files immediately instead of looping:
+1. Step 1 — Domain Models:"Create the C# domain entities in src/Domain/Entities/ for AcademicYear, GradeLevel, Instructor, ClassSection, Enrollment, AttendanceRecord, and GradeEntry. Use clean code principles, nullable reference types, and private setters with factory/update methods. Write the files immediately without extra planning."
+2. Step 2 — EF Core Configuration & PostgreSQL Migration:"Update AppDbContext in src/Infrastructure/Persistence/ with DbSet properties and IEntityTypeConfiguration classes for the new entities. Add a unique index on AttendanceRecord (EnrollmentId, Date) and configure PostgreSQL cascade behaviors safely."
+3. Step 3 — Grade Promotion Use Case:"Create a PromoteStudentsCommand and handler in src/Application/Students/ that checks a student's final grades for a given AcademicYearId, advances their GradeLevel if passing, or marks them Graduated if at the final grade level."
+4. Step 4 — REST API Endpoints:"Add ASP.NET Core Minimal API  controllers for Instructors, Classes, Attendance (bulk daily mark), Grades, and POST /api/students/promote.
+ fourth did not run
+• 4A — Instructors EndpointsRead only the Instructor service/DTO files in src/. Create src/Api/Endpoints/InstructorEndpoints.cs with ASP.NET Core Minimal API routes (GET, GET /{id}, POST, PUT /{id}, DELETE /{id}) under /api/instructors. Keep the file under 150 lines and wire it up in Program.cs.
+• 4B —  Classes EndpointsRead only the Class service/DTO files in src/. Create src/Api/Endpoints/ClassEndpoints.cs with ASP.NET controller under /api/classes (including assigning an instructor and enrolling students).
+• 4C — Attendance Endpoints (Bulk Daily Mark)Read only the Attendance service/DTO files in src/. Create src/Api/Endpoints/AttendanceEndpoints.cs with ASP.NET Core Minimal API routes under /api/attendance, including POST /api/attendance/bulk for bulk daily marking and GET by class/date. Keep the file under 150 lines and wire it up in Program.cs.
+• 4D — Grades EndpointsRead only the Grade service/DTO files in src/. Create src/Api/Endpoints/GradeEndpoints.cs with ASP.NET Core Minimal API routes under /api/grades for recording and querying student grades. Keep the file under 150 lines and wire it up in Program.cs.
+• 4E — Student Promotion Endpoint & Build CheckRead only the Student promotion service/DTO files in src/. Add POST /api/students/promote to src/Api/Endpoints/StudentEndpoints.cs (or create PromotionEndpoints.cs), register it in Program.cs, and run dotnet build to verify everything compiles cleanly.
+
+
+--------------------------------------------------------
+
+
+1. Enrollment & Class Capacity Rules
+
+Copy and paste this first prompt to enforce class roster limits, duplicate enrollment checks, and prerequisite validation:
+text
+/skill:modern-csharp-coding-standards
+Inspect the existing entities in `src/Domain/` first.
+Implement class enrollment business rules in `src/Domain/`:
+- Prevent enrolling a student if the class has reached `MaxCapacity`.
+- Prevent duplicate active enrollments for the same student and class.
+- Prevent enrollment if the class status is `Archived` or `Cancelled`.
+- Return a typed domain `Result` (no exceptions for expected rule failures).
+Keep each class, value object, or enum in its own file under 150 lines. Start by creating the first file now.
+Use code with caution.
+
+2. Attendance Threshold & Absence Rules
+
+Once enrollment compiles, run this prompt for attendance tracking and automated warning flags:
+text
+/skill:modern-csharp-coding-standards
+Implement attendance business rules in `src/Domain/`:
+- Allow recording attendance (`Present`, `Absent`, `Late`, `Excused`) only for students actively enrolled in that class and only on valid session dates.
+- Prevent duplicate attendance entries for the same student, class, and date.
+- Add a domain calculation for attendance percentage (`(Present + Late) / TotalSessions`, excluding `Excused`) and flag students below 75% as `AtRisk`.
+Create one small file at a time , starting with the first file now.
+Use code with caution.
+
+3. Grading & Grade Promotion Rules
+
+Next, add weighted grade calculations and end-of-term grade promotion logic:
+text
+/skill:modern-csharp-coding-standards
+Implement grading and grade promotion business rules in `src/Domain/`:
+- Validate assessment weights per class so total weights never exceed 100%.
+- Restrict grade entry to scores within `0` to `MaxPoints` and only by the instructor assigned to that class.
+- Implement a `GradePromotionPolicy` domain service: promote a student to the next grade level only if their weighted GPA/average is >= 60%, all core subjects are passed, and they are not flagged `AtRisk` for attendance.
+Keep every file under 150 lines and write one file at a time.
+Use code with caution.
+
+4. Instructor Assignment & Schedule Conflict Rules
+
+Add scheduling constraints for instructors and classrooms:
+text
+/skill:modern-csharp-coding-standards
+Implement instructor assignment rules in `src/Domain/`:
+- Prevent assigning an instructor to a class if they already teach another active class during an overlapping time slot.
+- Cap an instructor's active teaching load at 5 classes per term.
+- Prevent removing an instructor from an active class without assigning a replacement or marking the class `Suspended`.
+Write each class or policy in its own focused file under 150 lines.
+Use code with caution.
+
+5. Unit Tests for Every Domain Rule (tests/Domain.Tests/)
+
+After each rule set above is created, run /compact in Pi and use this prompt to generate fast xUnit tests and verify them:
+text
+Read the domain classes in `src/Domain/` and create focused xUnit unit tests in `tests/Domain.Tests/` covering both valid paths and rule violations (capacity exceeded, duplicate attendance, invalid grade weights, promotion eligibility, and instructor schedule overlaps).
+Put each test class in its own file under 150 lines, then run `dotnet test` via `bash` and fix any failures.
+Use code with caution.
+If you want, tell me which domain entities already exist in your src/Domain/ folder (or if you're using MediatR, FluentValidation, or pure domain methods), and I'll adjust these prompts to match your exact class and namespace names.

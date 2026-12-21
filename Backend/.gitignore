@@ -1,0 +1,84 @@
+# Built binaries
+bin/
+obj/
+*.user
+*.suo
+*.vspscc
+*.vssscc
+*.vscode
+
+# Visual Studio 2015+ cache/options
+.vs/
+*.crunch
+*.cache
+
+# Visual Studio 2017+ cache
+.vscode/
+
+# Test results
+TestResults/
+
+# NuGet packages
+/packages/
+
+# ReSharper
+_ReSharper/
+*.ReSharper
+
+# Rider
+.idea/
+
+# Visual Studio Code
+.vscode/
+
+# macOS
+.DS_Store
+*.swp
+*.swo
+
+# Linux
+*.log
+
+# Windows
+Thumbs.db
+desktop.ini
+
+# ASP.NET Core
+*.cmd
+*.bat
+*.sh
+*.ps1
+
+# Local settings
+appsettings.json
+appsettings.*.json
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# IDE specific
+*.tmp
+*.tmp.*
+*.temp
+*.temp.*
+
+# Docker
+.dockerignore
+*.dockerignore
+
+# Logs
+*.log
+logs/
+log/
+
+# Build artifacts
+*.nupkg
+*.snupkg
+*.zip
+*.tar.gz
+
+# Secrets
+secrets.json
+secrets.*.json
