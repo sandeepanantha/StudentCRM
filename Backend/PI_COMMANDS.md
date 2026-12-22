@@ -99,7 +99,7 @@ pi --model llama-cpp/Qwen3-Coder-30B-A3B-Instruct
 
 | Command | Use |
 |---|---|
-| `/model` | Switch model (e.g. local → cloud frontier model for planning / stubborn bugs, then back). |
+| `/model` | Switch model (e.g. between local providers / models). |
 | `/compact` | Compact the conversation between steps. |
 | `/clear` | Clear the conversation between steps. |
 | `/reload` | Reload Pi / harness config. |

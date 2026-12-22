@@ -104,10 +104,10 @@ believes it has more room than the server actually has.
    `PI_COMMANDS.md` are the lab notebook — commands, flags, and
    Q&A (Flash Attention, Q2_0, MoE offload, KV cache) recorded
    before they were understood, then re-read.
-3. **Hybrid workflow:** local model as the daily driver; a cloud
-   frontier model only for (a) planning a major feature/refactor,
-   or (b) a bug that fails twice locally. Escalate one turn, then
-   return to local.
+3. **Local-only workflow:** local model as the daily driver for all
+   work. No cloud / frontier models were used — planning and
+   stubborn bugs were handled locally with bounded prompts and
+   `dotnet build` / `dotnet test` gates.
 4. **Teach by constraint:** the 150-line file rule, one-file-at-a-
    time prompts, and `/compact` between steps turned a fragile
    local agent into a predictable one — constraints taught more

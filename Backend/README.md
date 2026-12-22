@@ -310,4 +310,4 @@ The codebase was built by feeding Pi small, bounded prompts sequentially so it w
 5. **Endpoints** — one bounded prompt per resource (Instructors, Classes, Attendance bulk marking, Grades, Promotion) to keep each endpoint file under 150 lines.
 6. **Tests** — `dotnet test` loop after each rule set, fixing failures before moving on.
 
-Practical hybrid workflow: use the local model as the daily driver, and switch `/model` in Pi to a cloud frontier model only for major architectural planning or when local execution fails twice on the same problem.
+Local-only workflow: the local model was the daily driver for all work — no cloud / frontier models were used. Planning and stubborn loops were handled locally with bounded prompts and `dotnet build` / `dotnet test` gates.
