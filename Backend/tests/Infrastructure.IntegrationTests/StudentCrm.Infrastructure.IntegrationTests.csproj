@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MSTest" Version="4.5.2" />
+    <!-- Testcontainers spins up a throwaway PostgreSQL instance so the suite can
+         exercise real relational constraint enforcement (UNIQUE indexes, foreign
+         keys) that the EF Core InMemory provider used by Infrastructure.Tests
+         cannot model. Production uses Npgsql/PostgreSQL; see StudentCrm.Infrastructure. -->
+    <PackageReference Include="Testcontainers.PostgreSQL" Version="4.17.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\StudentCrm.Domain\StudentCrm.Domain.csproj" />
+    <ProjectReference Include="..\..\StudentCrm.Infrastructure\StudentCrm.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

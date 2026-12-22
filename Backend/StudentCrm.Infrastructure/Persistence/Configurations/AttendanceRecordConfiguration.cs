@@ -8,30 +8,12 @@ public class AttendanceRecordConfiguration : IEntityTypeConfiguration<Attendance
 {
     public void Configure(EntityTypeBuilder<AttendanceRecord> builder)
     {
-        builder.ToTable("AttendanceRecords");
+        builder.HasKey(ar => ar.Id);
 
-        builder.HasKey(a => a.Id);
-
-        builder.Property(a => a.Date)
+        builder.Property(ar => ar.Date)
             .IsRequired();
 
-        builder.Property(a => a.IsPresent)
+        builder.Property(ar => ar.Type)
             .IsRequired();
-
-        builder.Property(a => a.IsExcused)
-            .IsRequired();
-
-        builder.Property(a => a.Notes)
-            .HasMaxLength(500);
-
-        // Configure relationships
-        builder.HasOne(a => a.ClassSection)
-            .WithMany()
-            .HasForeignKey(a => a.ClassSectionId)
-            .OnDelete(DeleteBehavior.Cascade);
-
-        // Configure unique index on StudentId and Date
-        builder.HasIndex(a => new { a.StudentId, a.Date })
-            .IsUnique();
     }
 }

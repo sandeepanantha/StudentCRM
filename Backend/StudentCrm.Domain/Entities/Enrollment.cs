@@ -7,7 +7,7 @@ public class Enrollment
     public int Id { get; private set; }
     
     [Required]
-    public int StudentId { get; private set; }
+    public Guid StudentId { get; private set; }
     
     [Required]
     public int ClassSectionId { get; private set; }
@@ -25,7 +25,7 @@ public class Enrollment
         // For EF Core
     }
     
-    public Enrollment(int studentId, int classSectionId, DateOnly enrollmentDate)
+    public Enrollment(Guid studentId, int classSectionId, DateOnly enrollmentDate)
     {
         StudentId = studentId;
         ClassSectionId = classSectionId;
@@ -35,7 +35,7 @@ public class Enrollment
         Validate();
     }
     
-    public void Update(int studentId, int classSectionId, DateOnly enrollmentDate, DateOnly? withdrawalDate, bool isActive)
+    public void Update(Guid studentId, int classSectionId, DateOnly enrollmentDate, DateOnly? withdrawalDate, bool isActive)
     {
         StudentId = studentId;
         ClassSectionId = classSectionId;
@@ -61,8 +61,8 @@ public class Enrollment
     
     private void Validate()
     {
-        if (StudentId <= 0)
-            throw new ArgumentException("Student ID must be greater than zero", nameof(StudentId));
+        if (StudentId == Guid.Empty)
+            throw new ArgumentException("Student ID is required", nameof(StudentId));
         
         if (ClassSectionId <= 0)
             throw new ArgumentException("Class section ID must be greater than zero", nameof(ClassSectionId));

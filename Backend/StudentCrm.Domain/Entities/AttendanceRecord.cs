@@ -11,7 +11,7 @@ public class AttendanceRecord
     public int Id { get; private set; }
     
     [Required]
-    public int StudentId { get; private set; }
+    public Guid StudentId { get; private set; }
     
     [Required]
     public int ClassSectionId { get; private set; }
@@ -31,7 +31,7 @@ public class AttendanceRecord
         // For EF Core
     }
     
-    public AttendanceRecord(int studentId, int classSectionId, DateOnly date, AttendanceType type, string? notes = null)
+    public AttendanceRecord(Guid studentId, int classSectionId, DateOnly date, AttendanceType type, string? notes = null)
     {
         StudentId = studentId;
         ClassSectionId = classSectionId;
@@ -42,7 +42,7 @@ public class AttendanceRecord
         Validate();
     }
     
-    public void Update(int studentId, int classSectionId, DateOnly date, AttendanceType type, string? notes)
+    public void Update(Guid studentId, int classSectionId, DateOnly date, AttendanceType type, string? notes)
     {
         StudentId = studentId;
         ClassSectionId = classSectionId;
@@ -55,8 +55,8 @@ public class AttendanceRecord
     
     private void Validate()
     {
-        if (StudentId <= 0)
-            throw new ArgumentException("Student ID must be greater than zero", nameof(StudentId));
+        if (StudentId == Guid.Empty)
+            throw new ArgumentException("Student ID is required", nameof(StudentId));
         
         if (ClassSectionId <= 0)
             throw new ArgumentException("Class section ID must be greater than zero", nameof(ClassSectionId));

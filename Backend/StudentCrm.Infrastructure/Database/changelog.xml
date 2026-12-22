@@ -1,0 +1,240 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <!-- Create tables for Student CRM system -->
+    
+    <!-- Academic Year Table -->
+    <changeSet id="create-academic-year-table" author="developer">
+        <createTable tableName="academic_years">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="name" type="varchar(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="start_date" type="date">
+                <constraints nullable="false"/>
+            </column>
+            <column name="end_date" type="date">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="timestamp">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="timestamp">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+    <!-- Grade Level Table -->
+    <changeSet id="create-grade-level-table" author="developer">
+        <createTable tableName="grade_levels">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="name" type="varchar(50)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="description" type="text"/>
+            <column name="created_at" type="timestamp">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="timestamp">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+    <!-- Student Table -->
+    <changeSet id="create-student-table" author="developer">
+        <createTable tableName="students">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="first_name" type="varchar(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="last_name" type="varchar(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="email" type="varchar(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="phone" type="varchar(20)"/>
+            <column name="date_of_birth" type="date"/>
+            <column name="address" type="text"/>
+            <column name="grade_level_id" type="bigint">
+                <constraints nullable="true" foreignKeyName="fk_student_grade_level" referencedTableName="grade_levels" referencedColumnNames="id"/>
+            </column>
+            <column name="created_at" type="timestamp">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="timestamp">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+    <!-- Instructor Table -->
+    <changeSet id="create-instructor-table" author="developer">
+        <createTable tableName="instructors">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="first_name" type="varchar(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="last_name" type="varchar(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="email" type="varchar(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="phone" type="varchar(20)"/>
+            <column name="specialization" type="varchar(200)"/>
+            <column name="created_at" type="timestamp">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="timestamp">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+    <!-- Class Section Table -->
+    <changeSet id="create-class-section-table" author="developer">
+        <createTable tableName="class_sections">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="name" type="varchar(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="description" type="text"/>
+            <column name="academic_year_id" type="bigint">
+                <constraints nullable="false" foreignKeyName="fk_class_section_academic_year" referencedTableName="academic_years" referencedColumnNames="id"/>
+            </column>
+            <column name="instructor_id" type="bigint">
+                <constraints nullable="true" foreignKeyName="fk_class_section_instructor" referencedTableName="instructors" referencedColumnNames="id"/>
+            </column>
+            <column name="max_capacity" type="integer">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="timestamp">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="timestamp">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+    <!-- Enrollment Table -->
+    <changeSet id="create-enrollment-table" author="developer">
+        <createTable tableName="enrollments">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="student_id" type="bigint">
+                <constraints nullable="false" foreignKeyName="fk_enrollment_student" referencedTableName="students" referencedColumnNames="id"/>
+            </column>
+            <column name="class_section_id" type="bigint">
+                <constraints nullable="false" foreignKeyName="fk_enrollment_class_section" referencedTableName="class_sections" referencedColumnNames="id"/>
+            </column>
+            <column name="enrollment_date" type="date">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="varchar(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="timestamp">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="timestamp">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+    <!-- Attendance Record Table -->
+    <changeSet id="create-attendance-record-table" author="developer">
+        <createTable tableName="attendance_records">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="student_id" type="bigint">
+                <constraints nullable="false" foreignKeyName="fk_attendance_student" referencedTableName="students" referencedColumnNames="id"/>
+            </column>
+            <column name="class_section_id" type="bigint">
+                <constraints nullable="false" foreignKeyName="fk_attendance_class_section" referencedTableName="class_sections" referencedColumnNames="id"/>
+            </column>
+            <column name="attendance_date" type="date">
+                <constraints nullable="false"/>
+            </column>
+            <column name="attendance_type" type="varchar(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="timestamp">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="timestamp">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+    <!-- Grade Entry Table -->
+    <changeSet id="create-grade-entry-table" author="developer">
+        <createTable tableName="grade_entries">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="student_id" type="bigint">
+                <constraints nullable="false" foreignKeyName="fk_grade_entry_student" referencedTableName="students" referencedColumnNames="id"/>
+            </column>
+            <column name="class_section_id" type="bigint">
+                <constraints nullable="false" foreignKeyName="fk_grade_entry_class_section" referencedTableName="class_sections" referencedColumnNames="id"/>
+            </column>
+            <column name="assignment_name" type="varchar(200)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="score" type="decimal(5,2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="max_score" type="decimal(5,2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="grade_date" type="date">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="timestamp">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="timestamp">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+    <!-- Create indexes -->
+    <changeSet id="create-indexes" author="developer">
+        <createIndex tableName="students" indexName="idx_student_email">
+            <column name="email"/>
+        </createIndex>
+        <createIndex tableName="class_sections" indexName="idx_class_section_name">
+            <column name="name"/>
+        </createIndex>
+        <createIndex tableName="enrollments" indexName="idx_enrollment_student">
+            <column name="student_id"/>
+        </createIndex>
+        <createIndex tableName="enrollments" indexName="idx_enrollment_class_section">
+            <column name="class_section_id"/>
+        </createIndex>
+    </changeSet>
+
+</databaseChangeLog>

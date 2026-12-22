@@ -5,6 +5,8 @@ services:
       POSTGRES_DB: studentcrm
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
     volumes:
       - db_data:/var/lib/postgresql/data
     healthcheck:
@@ -13,13 +15,34 @@ services:
       timeout: 5s
       retries: 10
 
+  # One-shot service: creates the EF Core schema (if missing) and loads
+  # test/seed data. The script is idempotent, so re-running is safe.
+  # Note: the API uses EF Core (EnsureCreated) with PascalCase tables;
+  # the legacy Liquibase changelog is not part of this flow.
+  db-seed:
+    image: postgres:17-alpine
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: postgres
+    volumes:
+      - ./StudentCrm.Infrastructure/Database/seed:/seed:ro
+    command: >
+      psql -h db -U postgres -d studentcrm
+      -v ON_ERROR_STOP=1
+      -f /seed/seed.sql
+    restart: "no"
+
   api:
     build: .
     depends_on:
       db:
         condition: service_healthy
+      db-seed:
+        condition: service_completed_successfully
     ports:
-      - "8080:8080"
+      - "8090:8090"
     environment:
       - ConnectionStrings__DefaultConnection=host=db;port=5432;database=studentcrm;username=postgres;password=postgres;
 

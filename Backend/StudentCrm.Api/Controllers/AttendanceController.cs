@@ -33,8 +33,8 @@ public class AttendanceController : ControllerBase
     }
 
     // GET /api/attendance/student/{studentId}
-    [HttpGet("student/{studentId:int}")]
-    public async Task<ActionResult<IEnumerable<AttendanceResponse>>> GetByStudent(int studentId)
+    [HttpGet("student/{studentId:guid}")]
+    public async Task<ActionResult<IEnumerable<AttendanceResponse>>> GetByStudent(Guid studentId)
     {
         var attendanceRecords = await _attendanceRepository.GetAttendanceForStudentAsync(studentId, CancellationToken.None);
         return Ok(attendanceRecords.Select(ToResponse));
@@ -57,7 +57,9 @@ public class AttendanceController : ControllerBase
     }
 
     // GET /api/attendance/date/{date}/class/{classSectionId}
+    // GET /api/attendance/class/{classSectionId}/date/{date} (same query, alternate segment order)
     [HttpGet("date/{date:DateOnly}/class/{classSectionId:int}")]
+    [HttpGet("class/{classSectionId:int}/date/{date:DateOnly}")]
     public async Task<ActionResult<IEnumerable<AttendanceResponse>>> GetByDateAndClass(DateOnly date, int classSectionId)
     {
         var attendanceRecords = await _attendanceRepository.GetAttendanceForDateAndClassSectionAsync(date, classSectionId, CancellationToken.None);
@@ -73,8 +75,7 @@ public class AttendanceController : ControllerBase
             request.StudentId,
             request.ClassSectionId,
             request.Date,
-            request.IsPresent,
-            request.IsExcused,
+            ToAttendanceType(request.IsPresent, request.IsExcused),
             request.Notes
         );
 
@@ -84,29 +85,18 @@ public class AttendanceController : ControllerBase
 
     // POST /api/attendance/bulk
     [HttpPost("bulk")]
-    [ProducesResponseType(StatusCodes.Status201Created)]
-    public async Task<ActionResult<IEnumerable<AttendanceResponse>>> BulkCreate([FromBody] BulkAttendanceRequest request)
+    public async Task<IActionResult> BulkCreate([FromBody] BulkAttendanceRequest request)
     {
-        var attendanceRecords = new List<AttendanceRecord>();
-        
-        foreach (var entry in request.Entries)
-        {
-            var attendanceRecord = new AttendanceRecord(
-                entry.StudentId,
-                request.ClassSectionId,
-                request.Date,
-                entry.IsPresent,
-                entry.IsExcused,
-                entry.Notes
-            );
-            
-            attendanceRecords.Add(attendanceRecord);
-        }
-        
-        // For simplicity, we're just returning the first created record. 
-        // In a real application, you would create all records and return them.
-        var createdAttendanceRecord = await _attendanceRepository.AddAsync(attendanceRecords.First());
-        return CreatedAtAction(nameof(GetById), new { id = createdAttendanceRecord.Id }, ToResponse(createdAttendanceRecord));
+        var attendanceRecords = request.Entries.Select(entry => new AttendanceRecord(
+            entry.StudentId,
+            request.ClassSectionId,
+            request.Date,
+            ToAttendanceType(entry.IsPresent, entry.IsExcused),
+            entry.Notes
+        ));
+
+        var createdEntries = await _attendanceRepository.BulkAddAsync(attendanceRecords);
+        return Ok(new { Message = $"Created {createdEntries.Count} attendance records" });
     }
 
     // PUT /api/attendance/{id}
@@ -119,12 +109,14 @@ public class AttendanceController : ControllerBase
             return NotFound();
         }
 
+        var isPresent = request.IsPresent ?? attendanceRecord.Type == AttendanceType.Present;
+        var isExcused = request.IsExcused ?? attendanceRecord.Type == AttendanceType.Excused;
+
         attendanceRecord.Update(
             request.StudentId ?? attendanceRecord.StudentId,
             request.ClassSectionId ?? attendanceRecord.ClassSectionId,
             request.Date ?? attendanceRecord.Date,
-            request.IsPresent ?? attendanceRecord.IsPresent,
-            request.IsExcused ?? attendanceRecord.IsExcused,
+            ToAttendanceType(isPresent, isExcused),
             request.Notes ?? attendanceRecord.Notes
         );
 
@@ -140,14 +132,17 @@ public class AttendanceController : ControllerBase
         return deleted ? Ok() : NotFound();
     }
 
+    private static AttendanceType ToAttendanceType(bool isPresent, bool isExcused) =>
+        isExcused ? AttendanceType.Excused : isPresent ? AttendanceType.Present : AttendanceType.Absent;
+
     private static AttendanceResponse ToResponse(AttendanceRecord attendanceRecord) => new()
     {
         Id = attendanceRecord.Id,
         StudentId = attendanceRecord.StudentId,
         ClassSectionId = attendanceRecord.ClassSectionId,
         Date = attendanceRecord.Date,
-        IsPresent = attendanceRecord.IsPresent,
-        IsExcused = attendanceRecord.IsExcused,
+        IsPresent = attendanceRecord.Type == AttendanceType.Present,
+        IsExcused = attendanceRecord.Type == AttendanceType.Excused,
         Notes = attendanceRecord.Notes
     };
 }

@@ -1,0 +1,37 @@
+With AI, coding is cheap
+
+Context winndow == kv cache  where tokens are saved
+Paramaters are just numbers model learned during training
+
+Embeddings are actually a small subset of a model's parameters—specifically, the lookup table that translates tokens into vectors—while "parameters" refers to all the learned numbers across the entire neural network.
+
+When you hear that a model has 7 billion parameters, that total includes several parts:
+• The Embedding Table (Lookup Matrix): A giant grid of numbers where every token in the vocabulary has its own row. These numbers are learned parameters.
+• The Processing Layers (Attention & Feed-Forward Weights): The remaining 90%+ of the parameters. These are the math operations that analyze relationships between tokens and predict the next word.
+
+An Attention layer uses three learned parameter matrices—Query (\(W_{Q}\)), Key (\(W_{K}\)), and Value (\(W_{V}\))—to measure how relevant every token is to every other token and blend their information together.
+When a token's embedding enters an Attention layer, it is still isolated—it doesn't know what words surround it yet. The Attention layer uses its static parameters to create a "conversation" between tokens so each embedding updates with context.
+
+-------------------
+
+Local LLM coding only feels blazing fast once four hidden bottlenecks—backend acceleration, MoE expert placement, reasoning loops, and harness prompt overhead—are tuned together.
+Most people hit a wall for weeks because out-of-the-box local tools are optimized for small, single-turn chat prompts rather than multi-file coding agents on a 12 GB laptop GPU.
+
+The 4 Bottlenecks You Just Unlocked
+
+• Blind Layer Splitting vs. Selective MoE Offloading (--n-cpu-moe): When a 30B Mixture-of-Experts model overflows 12 GB of VRAM, Ollama splits whole transformer blocks onto the CPU, forcing fast attention calculations over the slow PCIe bus. llama.cpp keeps all attention layers and active KV cache on your RTX 5070 while parking only inactive experts in your 32 GB DDR5 RAM.
+• Hidden 4K Context & Output Caps: Ollama silently defaults to a 4,096-token context window on 12 GB cards, and coding harnesses often clamp output tokens to 4K–16K. Every time an agent sent a system prompt plus a C# file, it ran out of room, compacted, or truncated mid-write.
+• Thinking Models Spinning in Loops: Reasoning models (Bonsai 2, thinking-enabled Qwen builds) burn thousands of output tokens arguing with themselves inside <think> tags before writing a single line of code. Switching to a non-thinking instruct model (Qwen3-Coder-30B-A3B) with reasoning: false puts 100% of your tokens straight into tool calls.
+• Lean Harness Overhead (Pi + APPEND_SYSTEM.md): Heavy IDE extensions inject 10,000–15,000 tokens of instructions on every single turn, forcing your local GPU to re-process massive prompts repeatedly. Pi's sub-1,000-token footprint plus your 150-line file rule keeps prefill nearly instantaneous.
+
+-
+
+
+he Practical Hybrid Workflow
+
+You do not need to pay for frontier models every day—use your 170 tok/s local Basalt setup as your default daily driver, and only switch /model in pi to a cloud frontier model when:
+1. Planning a major feature or refactor (let a frontier model write the architectural plan or AGENTS.md spec, then switch back to local qwen4 to execute the edits at 170 tok/s).
+2. Breaking a stubborn debugging loop (if qwen4 fails twice on the same tricky bug or test failure, escalate that single turn to a frontier model, then return to local).
+
+
+----------------------------------------------------

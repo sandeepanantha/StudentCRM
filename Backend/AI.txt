@@ -1,0 +1,171 @@
+Create a student CRM rest web api based on dotnet using clean code principles. CReate docker compose file and connect to postres. CReate solution and project file as neccessary  
+
+pi --provider ollama --model bonsai-2:27b --thinking low
+
+CReate a student CRM rest web api based on dotnet using clean code principles. CReate docker compose file and connect to postres. CReate solution and project file as neccess
+> ary   
+
+
+Agent = Model + Harness
+harness = memory + context + tools + system prompt + skills + subagent
+Model inference is the stage where a trained AI or machine learning model takes new, unseen data and uses what it learned during training to make a prediction, decision, or generated output. In plain terms: training is how the model studies for the exam, and inference is ta
+
+what is flash attention?
+
+I would start with Aider for multi-file edits or Continue inside VS Code, because both keep system prompts tiny and avoid flooding a 12 GB VRAM model with heavy tool schemas.
+
+aider +pi.dev
+
+aider --model ollama_chat/qwen2.5-coder:14b --edit-format whole --yes-always
+
+bonsai-2:27b
+
+aider --model ollama_chat/bonsai-2:27b --edit-format whole --yes-always --no-show-model-warnings
+
+aider --model ollama_chat/bonsai-2:27b --editor-model ollama_chat/qwen2.5-coder:14b --editor-edit-format whole --yes-always
+
+
+pi --provider ollama --model bonsai-2:27b --thinking medium
+
+
+code ~/.pi/agent/settings.json
+
+
+code ~/.pi/agent/AGENTS.md
+
+I'd at least install these extensions:
+
+* pi-web-access
+* pi-subagents-lite
+* a memory extension
+
+
+Pi shows each tool call and result while it works. Press Ctrl+O to expand or collapse tool output. Press Ctrl+T to show or hide thinking blocks.
+
+
+winget install llama.cpp
+
+1. Build the index inside Pi:
+Start or reload Pi (/reload), then run:
+	• /cbstatus — verify Ollama connection and readiness
+	• /cbindex — build the initial index
+	• /cbrouter enforce — instruct the agent to prioritize the index over broad file reads
+
+
+OpenRouter is a unified API gateway that lets you access over 700 AI models—including DeepSeek, Claude, Gemini, GPT, and Llama—through a single API key and OpenAI-compatible endpoint.
+
+Response is truncated
+
+/compact, /clear
+code ~/.pi/agent/models.json to modify
+          "contextWindow": 32768,
+          "maxTokens": 32768,
+		  
+		  
+
+
+ To stop the truncation message on Ollama, turn on Flash Attention and q8_0 KV cache quantization, raise Ollama's context length, and update models.json in Pi so both sides allow larger outputs.
+ 
+ Q2_0 means 2-bit legacy quantization—the model's weights have been compressed down to roughly 2 bits per parameter (about 2.5 bits on average including scaling metadata) using llama.cpp's older uniform rounding format.
+Because Q2_0 shrinks a model to roughly one-eighth of its original 16-bit size, it lets huge models (like a 27B–32B model) squeeze into 12 GB of VRAM, but it severely degrades coding and tool-calling reliability.
+
+
+
+Yes—for Mixture-of-Experts (MoE) models on a 12 GB GPU, llama.cpp (llama-server) is significantly better than Ollama. Because llama.cpp gives you selective MoE expert offloading (--n-cpu-moe / --cpu-moe) and single-slot KV cache control, it keeps the fast attention layers and active cache on your RTX 5070 while pushing only the inactive expert weights into your 32 GB system RAM.
+
+
+Yes—Bonsai runs noticeably better on llama.cpp (specifically PrismML's llama.cpp fork) than on Ollama.
+Because PrismML built Bonsai's low-bit ternary CUDA kernels and speculative decoding drafters directly for llama.cpp first, running it on llama.cpp unlocks faster formats, higher token speeds, and reliable thinking-mode toggles that stock Ollama lacks
+
+
+Yes—for agentic coding in Pi on your Legion 5 (12 GB RTX 5070 + 32 GB RAM), Qwen3-Coder 30B-A3B (Q4_K_M) in llama.cpp will be much more reliable at writing files than Bonsai 2 27B, though Bonsai 2 will generate tokens faster.
+
+
+No—the winget package (ggml.llamacpp) does not include CUDA. It ships with the Vulkan backend instead so it works across AMD, Intel, and NVIDIA GPUs without requiring CUDA runtime DLLs.
+
+• "contextWindow": 65536: Matches -c 65536 on llama-server. This tells Pi to automatically compact the conversation around ~49K tokens—before your server's 64K ceiling fills up—while keeping 10 expert layers in fast VRAM (--n-cpu-moe 38) and leaving plenty of system RAM for Docker and .NET builds.
+• "maxTokens": 32768 (or 65536): Sets the ceiling per single response or edit tool call. Because maxTokens is only a cap and costs zero extra VRAM or RAM, setting it to 32768 ensures multi-file writes or larger edit diffs never cut off mid-JSON, while short replies still stop immediately when done.	
+
+
+To run Qwen 3 MoE (such as Qwen3-30B-A3B) across your GPU and system RAM, use llama.cpp with --cpu-moe or --n-cpu-moe to keep attention layers in VRAM while offloading expert weights to system RAM.
+
+• Put all experts in system RAM (safest start). Add --cpu-moe alongside -ngl 99. This keeps all attention layers, shared experts, and the KV cache on your GPU while placing every routed expert in system RAM.
+
+When pi.dev truncates even on compile-time errors, your llama-server context size (-c) is smaller than what Pi sends, OR llama-server is hitting n_predict / models.json maxTokens during file edits.
+
+• Watch the llama-server terminal window when it truncates: Look at the last log line printed when Pi cuts off:
+	• finish_reason: length → The server hit max_tokens (n_predict) or filled -c context.
+	• finish_reason: stop (but JSON is broken) → The model stopped early or got stuck in a loop (--repeat-penalty 1.05 fixes this).
+	
+	
+
+llama is significantly faster than ollama and bassalt is faster than llama
+
+ Strata is an MIT-licensed inference engine designed to run large MoE models across a wide variety of hardware, including Windows, Linux, and macOS.
+ Basalt is a performance-focused fork of Strata rebuilt specifically for NVIDIA Blackwell GPUs (such as the RTX 50-series and DGX Spark) running CUDA 13
+ 
+ nvidia-smi (Execute this commmand)
+ 
+ CLine -> Kilo- >Aider-> Pi.dev
+ 
+ ollama->lamam->basalt
+ 
+ 
+
+--------------------------
+pi --model llama-cpp/Qwen3-Coder-30B-A3B-Instruct
+  
+code  ~/.pi/agent/APPEND_SYSTEM.md (execute from command prompt not powershell)
+code  ~/.pi/agent/AGENT.md (execute from command prompt not powershell)
+
+
+
+ 
+  .\llama-server.exe `
+  -hf unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF:Q4_K_M `
+  -ngl 99 `
+  --cpu-moe `
+  -c 131072 `
+  -n -1 `
+  -fa on `
+  --cache-type-k q8_0 --cache-type-v q8_0 `
+  --temp 0.7 --top-p 0.8 --top-k 20 --repeat-penalty 1.05 `
+  --jinja
+
+
+
+code ~/.pi/agent/models.json (execute from command prompt not powershell)
+
+  
+{
+  "$schema": "https://pi.dev",
+  "providers": {
+    "llama-cpp": {
+      "baseUrl": "http://127.0.0.1:9931/v1",
+      "api": "openai-completions",
+      "apiKey": "none",
+      "compat": {
+        "supportsDeveloperRole": false,
+        "supportsReasoningEffort": false
+      },
+      "models": [
+        {
+          "id": "Qwen3-Coder-30B-A3B-Instruct",
+          "name": "Qwen3 Coder 30B-A3B (llama.cpp)",
+          "input": ["text"],
+          "reasoning": false,
+          "contextWindow": 131072,
+          "maxTokens": 131072,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          }
+        }
+      ]
+    }
+  }
+}
+-----------------------------------------------------------------------------
+

@@ -2,7 +2,7 @@ namespace StudentCrm.Application.DTOs;
 
 public record CreateAttendanceRequest
 {
-    public required int StudentId { get; init; }
+    public required Guid StudentId { get; init; }
     public required int ClassSectionId { get; init; }
     public required DateOnly Date { get; init; }
     public required bool IsPresent { get; init; }
@@ -12,7 +12,7 @@ public record CreateAttendanceRequest
 
 public record UpdateAttendanceRequest
 {
-    public int? StudentId { get; init; }
+    public Guid? StudentId { get; init; }
     public int? ClassSectionId { get; init; }
     public DateOnly? Date { get; init; }
     public bool? IsPresent { get; init; }
@@ -23,7 +23,7 @@ public record UpdateAttendanceRequest
 public record AttendanceResponse
 {
     public int Id { get; init; }
-    public int StudentId { get; init; }
+    public Guid StudentId { get; init; }
     public int ClassSectionId { get; init; }
     public DateOnly Date { get; init; }
     public bool IsPresent { get; init; }
@@ -40,7 +40,7 @@ public record BulkAttendanceRequest
 
 public record BulkAttendanceEntry
 {
-    public required int StudentId { get; init; }
+    public required Guid StudentId { get; init; }
     public required bool IsPresent { get; init; }
     public required bool IsExcused { get; init; }
     public string? Notes { get; init; }

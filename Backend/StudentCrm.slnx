@@ -3,4 +3,10 @@
   <Project Path="StudentCrm.Application/StudentCrm.Application.csproj" />
   <Project Path="StudentCrm.Domain/StudentCrm.Domain.csproj" />
   <Project Path="StudentCrm.Infrastructure/StudentCrm.Infrastructure.csproj" />
+  <Folder Name="/tests/">
+    <Project Path="tests/Application.Tests/StudentCrm.Application.Tests.csproj" />
+    <Project Path="tests/Domain.Tests/StudentCrm.Domain.Tests.csproj" />
+    <Project Path="tests/Infrastructure.Tests/StudentCrm.Infrastructure.Tests.csproj" />
+    <Project Path="tests/Infrastructure.IntegrationTests/StudentCrm.Infrastructure.IntegrationTests.csproj" />
+  </Folder>
 </Solution>

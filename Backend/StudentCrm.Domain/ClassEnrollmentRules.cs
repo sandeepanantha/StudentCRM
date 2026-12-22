@@ -15,7 +15,7 @@ public static class ClassEnrollmentRules
     /// <param name="enrollmentDate">The date of enrollment.</param>
     /// <param name="currentEnrollmentCount">The current number of active enrollments in the class section.</param>
     /// <returns>A Result indicating success or failure with an error message if applicable.</returns>
-    public static Result ValidateEnrollment(ClassSection classSection, int studentId, DateOnly enrollmentDate, int currentEnrollmentCount = 0)
+    public static Result ValidateEnrollment(ClassSection classSection, Guid studentId, DateOnly enrollmentDate, int currentEnrollmentCount = 0)
     {
         // Prevent enrolling a student if the class has reached MaxCapacity
         if (classSection.MaxCapacity > 0 && currentEnrollmentCount >= classSection.MaxCapacity)
@@ -45,7 +45,7 @@ public static class ClassEnrollmentRules
     /// <param name="classSection">The class section to enroll in.</param>
     /// <param name="enrollmentDate">The date of enrollment.</param>
     /// <returns>A Result containing the new enrollment if successful, or an error message if not.</returns>
-    public static Result<Enrollment> CreateEnrollment(int studentId, ClassSection classSection, DateOnly enrollmentDate)
+    public static Result<Enrollment> CreateEnrollment(Guid studentId, ClassSection classSection, DateOnly enrollmentDate)
     {
         // First validate the enrollment rules
         var validation = ValidateEnrollment(classSection, studentId, enrollmentDate);

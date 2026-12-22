@@ -33,8 +33,8 @@ public class GradesController : ControllerBase
     }
 
     // GET /api/grades/student/{studentId}
-    [HttpGet("student/{studentId:int}")]
-    public async Task<ActionResult<IEnumerable<GradeResponse>>> GetByStudent(int studentId)
+    [HttpGet("student/{studentId:guid}")]
+    public async Task<ActionResult<IEnumerable<GradeResponse>>> GetByStudent(Guid studentId)
     {
         var gradeEntries = await _gradeEntryRepository.GetGradesForStudentAsync(studentId, CancellationToken.None);
         return Ok(gradeEntries.Select(ToResponse));
@@ -49,8 +49,8 @@ public class GradesController : ControllerBase
     }
 
     // GET /api/grades/student/{studentId}/final/{academicYearId}
-    [HttpGet("student/{studentId:int}/final/{academicYearId:int}")]
-    public async Task<ActionResult<IEnumerable<GradeResponse>>> GetFinalGrades(int studentId, int academicYearId)
+    [HttpGet("student/{studentId:guid}/final/{academicYearId:int}")]
+    public async Task<ActionResult<IEnumerable<GradeResponse>>> GetFinalGrades(Guid studentId, int academicYearId)
     {
         var gradeEntries = await _gradeEntryRepository.GetFinalGradesForStudentAsync(studentId, academicYearId, CancellationToken.None);
         return Ok(gradeEntries.Select(ToResponse));
@@ -73,6 +73,24 @@ public class GradesController : ControllerBase
 
         var createdGradeEntry = await _gradeEntryRepository.AddAsync(gradeEntry);
         return CreatedAtAction(nameof(GetById), new { id = createdGradeEntry.Id }, ToResponse(createdGradeEntry));
+    }
+
+    // POST /api/grades/bulk
+    [HttpPost("bulk")]
+    public async Task<IActionResult> BulkCreate([FromBody] BulkGradeRequest request)
+    {
+        var gradeEntries = request.Entries.Select(entry => new GradeEntry(
+            entry.StudentId,
+            request.ClassSectionId,
+            request.AssignmentName,
+            entry.Score,
+            entry.LetterGrade,
+            request.Date,
+            entry.Notes
+        ));
+
+        var createdEntries = await _gradeEntryRepository.BulkAddAsync(gradeEntries);
+        return Ok(new { Message = $"Created {createdEntries.Count} grade records" });
     }
 
     // PUT /api/grades/{id}

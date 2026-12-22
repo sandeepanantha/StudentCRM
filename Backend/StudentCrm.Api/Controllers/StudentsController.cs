@@ -99,6 +99,21 @@ public class StudentsController : ControllerBase
         return deleted ? Ok() : NotFound();
     }
 
+    // POST /api/students/promote
+    [HttpPost("promote")]
+    public async Task<IActionResult> Promote([FromBody] PromoteStudentRequest request)
+    {
+        try
+        {
+            var student = await _studentRepository.PromoteStudentAsync(request.StudentId, request.GradeLevelId);
+            return Ok(new { Message = $"Student {student.Id} promoted to grade level {request.GradeLevelId}" });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { Error = ex.Message });
+        }
+    }
+
     private static StudentResponse ToResponse(Student student) => new()
     {
         Id = student.Id,
@@ -108,4 +123,10 @@ public class StudentsController : ControllerBase
         EnrollmentDate = student.EnrollmentDate,
         IsActive = student.IsActive
     };
+}
+
+public record PromoteStudentRequest
+{
+    public required Guid StudentId { get; init; }
+    public required int GradeLevelId { get; init; }
 }

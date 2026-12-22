@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MSTest" Version="4.5.2" />
+    <!-- EF Core in-memory provider: keeps the test suite free of any native SQLite
+         dependency. Production uses Npgsql/PostgreSQL (see StudentCrm.Infrastructure);
+         the in-memory store exists only so repository tests need no live database. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\StudentCrm.Domain\StudentCrm.Domain.csproj" />
+    <ProjectReference Include="..\..\StudentCrm.Infrastructure\StudentCrm.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

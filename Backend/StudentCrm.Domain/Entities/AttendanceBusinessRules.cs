@@ -16,7 +16,7 @@ public static class AttendanceBusinessRules
     /// <param name="enrollments">List of active enrollments</param>
     /// <param name="classSection">The class section information</param>
     /// <returns>True if attendance can be recorded, false otherwise</returns>
-    public static bool CanRecordAttendance(int studentId, int classSectionId, DateOnly date, 
+    public static bool CanRecordAttendance(Guid studentId, int classSectionId, DateOnly date, 
         IEnumerable<Enrollment> enrollments, ClassSection classSection)
     {
         // Check if student is actively enrolled in the class
@@ -41,7 +41,7 @@ public static class AttendanceBusinessRules
     /// <param name="date">The date of the session</param>
     /// <param name="existingRecords">List of existing attendance records</param>
     /// <returns>True if a duplicate record exists, false otherwise</returns>
-    public static bool HasDuplicateAttendanceRecord(int studentId, int classSectionId, DateOnly date, 
+    public static bool HasDuplicateAttendanceRecord(Guid studentId, int classSectionId, DateOnly date, 
         IEnumerable<AttendanceRecord> existingRecords)
     {
         return existingRecords
@@ -58,7 +58,7 @@ public static class AttendanceBusinessRules
     /// <param name="totalSessions">Total number of class sessions</param>
     /// <param name="attendanceRecords">List of attendance records for the student in this class</param>
     /// <returns>The attendance calculation result</returns>
-    public static AttendanceCalculation CalculateAttendance(int studentId, int classSectionId, 
+    public static AttendanceCalculation CalculateAttendance(Guid studentId, int classSectionId, 
         int totalSessions, IEnumerable<AttendanceRecord> attendanceRecords)
     {
         var presentOrLateCount = attendanceRecords

@@ -31,6 +31,14 @@ public class AttendanceRepository : IAttendanceRepository
         return attendance;
     }
 
+    public async Task<List<AttendanceRecord>> BulkAddAsync(IEnumerable<AttendanceRecord> attendances)
+    {
+        var records = attendances.ToList();
+        _context.AttendanceRecords.AddRange(records);
+        await _context.SaveChangesAsync();
+        return records;
+    }
+
     public async Task<AttendanceRecord> UpdateAsync(AttendanceRecord attendance)
     {
         _context.AttendanceRecords.Update(attendance);
@@ -49,7 +57,7 @@ public class AttendanceRepository : IAttendanceRepository
         return true;
     }
 
-    public async Task<IEnumerable<AttendanceRecord>> GetAttendanceForStudentAsync(int studentId, CancellationToken cancellationToken)
+    public async Task<IEnumerable<AttendanceRecord>> GetAttendanceForStudentAsync(Guid studentId, CancellationToken cancellationToken)
     {
         return await _context.AttendanceRecords
             .Where(ar => ar.StudentId == studentId)

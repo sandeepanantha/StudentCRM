@@ -1,0 +1,20 @@
+from C:\Tools\basalt please run 
+
+uv tool run --from huggingface-hub hf download jesdga/Qwen4-35B-A3B-Basalt Qwen4-35B-A3B-NVFP4.basalt --local-dir models
+
+.\bin\basalt.exe serve --config basalt_config.json
+
+
+code ~/.pi/agent/settings.json
+code ~/.pi/agent/models.json
+
+{
+  "defaultProvider": "basalt",
+  "defaultModel": "qwen4"
+}
+
+
+pi --provider basalt --model qwen4
+.\bin\basalt.exe serve --config basalt_config.json --reasoning-budget-tokens 4096
+
+

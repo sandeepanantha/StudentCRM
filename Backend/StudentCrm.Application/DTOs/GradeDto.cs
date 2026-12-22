@@ -2,7 +2,7 @@ namespace StudentCrm.Application.DTOs;
 
 public record CreateGradeRequest
 {
-    public required int StudentId { get; init; }
+    public required Guid StudentId { get; init; }
     public required int ClassSectionId { get; init; }
     public required string AssignmentName { get; init; }
     public decimal? Score { get; init; }
@@ -13,7 +13,7 @@ public record CreateGradeRequest
 
 public record UpdateGradeRequest
 {
-    public int? StudentId { get; init; }
+    public Guid? StudentId { get; init; }
     public int? ClassSectionId { get; init; }
     public string? AssignmentName { get; init; }
     public decimal? Score { get; init; }
@@ -25,7 +25,7 @@ public record UpdateGradeRequest
 public record GradeResponse
 {
     public int Id { get; init; }
-    public int StudentId { get; init; }
+    public Guid StudentId { get; init; }
     public int ClassSectionId { get; init; }
     public string AssignmentName { get; init; } = string.Empty;
     public decimal? Score { get; init; }

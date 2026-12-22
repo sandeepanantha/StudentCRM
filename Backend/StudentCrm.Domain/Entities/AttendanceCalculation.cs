@@ -8,7 +8,7 @@ namespace StudentCrm.Domain.Entities;
 /// </summary>
 public class AttendanceCalculation
 {
-    public int StudentId { get; private set; }
+    public Guid StudentId { get; private set; }
     public int ClassSectionId { get; private set; }
     
     /// <summary>
@@ -36,7 +36,7 @@ public class AttendanceCalculation
         // For EF Core
     }
     
-    public AttendanceCalculation(int studentId, int classSectionId, int totalSessions, int presentOrLateSessions)
+    public AttendanceCalculation(Guid studentId, int classSectionId, int totalSessions, int presentOrLateSessions)
     {
         StudentId = studentId;
         ClassSectionId = classSectionId;

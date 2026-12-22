@@ -31,6 +31,14 @@ public class GradeEntryRepository : IGradeEntryRepository
         return gradeEntry;
     }
 
+    public async Task<List<GradeEntry>> BulkAddAsync(IEnumerable<GradeEntry> gradeEntries)
+    {
+        var entries = gradeEntries.ToList();
+        _context.GradeEntries.AddRange(entries);
+        await _context.SaveChangesAsync();
+        return entries;
+    }
+
     public async Task<GradeEntry> UpdateAsync(GradeEntry gradeEntry)
     {
         _context.GradeEntries.Update(gradeEntry);
@@ -49,7 +57,7 @@ public class GradeEntryRepository : IGradeEntryRepository
         return true;
     }
 
-    public async Task<IEnumerable<GradeEntry>> GetGradesForStudentAsync(int studentId, CancellationToken cancellationToken)
+    public async Task<IEnumerable<GradeEntry>> GetGradesForStudentAsync(Guid studentId, CancellationToken cancellationToken)
     {
         return await _context.GradeEntries
             .Where(ge => ge.StudentId == studentId)
@@ -63,12 +71,13 @@ public class GradeEntryRepository : IGradeEntryRepository
             .ToListAsync(cancellationToken);
     }
 
-    public async Task<IEnumerable<GradeEntry>> GetFinalGradesForStudentAsync(int studentId, int academicYearId, CancellationToken cancellationToken)
+    public async Task<IEnumerable<GradeEntry>> GetFinalGradesForStudentAsync(Guid studentId, int academicYearId, CancellationToken cancellationToken)
     {
-        // This would be implemented based on the specific requirements for final grades
-        // For now, we'll return all grades for the student
+        // Final grades = every grade recorded for the student in class sections
+        // that belong to the given academic year.
         return await _context.GradeEntries
-            .Where(ge => ge.StudentId == studentId)
+            .Include(g => g.ClassSection)
+            .Where(g => g.StudentId == studentId && g.ClassSection.AcademicYearId == academicYearId)
             .ToListAsync(cancellationToken);
     }
 }

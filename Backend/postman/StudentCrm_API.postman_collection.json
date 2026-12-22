@@ -1,0 +1,502 @@
+{
+  "info": {
+    "name": "StudentCRM API",
+    "description": "Postman collection covering all endpoints in the StudentCrm.Api project (Students, Instructors, Classes, Grades, Attendance). Run requests in order: create requests capture IDs into collection variables automatically. Prerequisite: the API seeds AcademicYears (ids 1-2) and GradeLevels (ids 1-12) on startup, so the academicYearId/gradeLevelId variables below reference real rows.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "studentId", "value": "" },
+    { "key": "classSectionId", "value": "" },
+    { "key": "instructorId", "value": "" },
+    { "key": "gradeId", "value": "" },
+    { "key": "attendanceId", "value": "" },
+    { "key": "academicYearId", "value": "1" },
+    { "key": "gradeLevelId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "Students",
+      "item": [
+        {
+          "name": "Get All Students",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "http://localhost:8090/api/students", "host": ["localhost"], "protocol": "http", "port": "8090", "path": ["api", "students"] }
+          }
+        },
+        {
+          "name": "Get Student By Id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "http://localhost:8090/api/students/{{studentId}}", "host": ["localhost"], "protocol": "http", "port": "8090", "path": ["api", "students", "{{studentId}}"] }
+          }
+        },
+        {
+          "name": "Create Student",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "if (body.id) { pm.collectionVariables.set('studentId', body.id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Jane\",\n  \"lastName\": \"Doe\",\n  \"email\": \"jane.doe@example.com\",\n  \"enrollmentDate\": \"2026-01-15T00:00:00Z\",\n  \"isActive\": true\n}"
+            },
+            "url": { "raw": "http://localhost:8090/api/students", "host": ["localhost"], "protocol": "http", "port": "8090", "path": ["api", "students"] }
+          }
+        },
+        {
+          "name": "Update Student",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Janet\",\n  \"lastName\": \"Doe\",\n  \"email\": \"janet.doe@example.com\",\n  \"isActive\": true\n}"
+            },
+            "url": { "raw": "http://localhost:8090/api/students/{{studentId}}", "host": ["localhost"], "protocol": "http", "port": "8090", "path": ["api", "students", "{{studentId}}"] }
+          }
+        },
+        {
+          "name": "Delete Student",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "http://localhost:8090/api/students/{{studentId}}", "host": ["localhost"], "protocol": "http", "port": "8090", "path": ["api", "students", "{{studentId}}"] }
+          }
+        },
+        {
+          "name": "Promote Student",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": \"{{studentId}}\",\n  \"gradeLevelId\": {{gradeLevelId}}\n}"
+            },
+            "url": { "raw": "http://localhost:8090/api/students/promote", "host": ["localhost"], "protocol": "http", "port": "8090", "path": ["api", "students", "promote"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Instructors",
+      "item": [
+        {
+          "name": "Get All Instructors",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "http://localhost:8090/api/instructors", "host": ["localhost"], "protocol": "http", "port": "8090", "path": ["api", "instructors"] }
+          }
+        },
+        {
+          "name": "Get Instructor By Id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "http://localhost:8090/api/instructors/{{instructorId}}", "host": ["localhost"], "protocol": "http", "port": "8090", "path": ["api", "instructors", "{{instructorId}}"] }
+          }
+        },
+        {
+          "name": "Create Instructor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "if (body.id) { pm.collectionVariables.set('instructorId', body.id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"John\",\n  \"lastName\": \"Smith\",\n  \"middleName\": \"M\",\n  \"email\": \"john.smith@example.com\",\n  \"phoneNumber\": \"555-0100\",\n  \"department\": \"Mathematics\"\n}"
+            },
+            "url": { "raw": "http://localhost:8090/api/instructors", "host": ["localhost"], "protocol": "http", "port": "8090", "path": ["api", "instructors"] }
+          }
+        },
+        {
+          "name": "Update Instructor",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Jonas\",\n  \"department\": \"Science\"\n}"
+            },
+            "url": { "raw": "http://localhost:8090/api/instructors/{{instructorId}}", "host": ["localhost"], "protocol": "http", "port": "8090", "path": ["api", "instructors", "{{instructorId}}"] }
+          }
+        },
+        {
+          "name": "Delete Instructor",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "http://localhost:8090/api/instructors/{{instructorId}}", "host": ["localhost"], "protocol": "http", "port": "8090", "path": ["api", "instructors", "{{instructorId}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Classes",
+      "item": [
+        {
+          "name": "Get All Classes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "http://localhost:8090/api/classes", "host": ["localhost"], "protocol": "http", "port": "8090", "path": ["api", "classes"] }
+          }
+        },
+        {
+          "name": "Get Class By Id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "http://localhost:8090/api/classes/{{classSectionId}}", "host": ["localhost"], "protocol": "http", "port": "8090", "path": ["api", "classes", "{{classSectionId}}"] }
+          }
+        },
+        {
+          "name": "Get Classes By Academic Year",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "http://localhost:8090/api/classes/academic-year/{{academicYearId}}", "host": ["localhost"], "protocol": "http", "port": "8090", "path": ["api", "classes", "academic-year", "{{academicYearId}}"] }
+          }
+        },
+        {
+          "name": "Create Class",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "if (body.id) { pm.collectionVariables.set('classSectionId', body.id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Algebra I - Section A\",\n  \"description\": \"Intro to algebra\",\n  \"academicYearId\": {{academicYearId}},\n  \"gradeLevelId\": {{gradeLevelId}},\n  \"instructorId\": {{instructorId}},\n  \"startDate\": \"2026-01-15\",\n  \"endDate\": \"2026-06-15\"\n}"
+            },
+            "url": { "raw": "http://localhost:8090/api/classes", "host": ["localhost"], "protocol": "http", "port": "8090", "path": ["api", "classes"] }
+          }
+        },
+        {
+          "name": "Update Class",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Algebra I - Section B\",\n  \"description\": \"Updated description\",\n  \"isActive\": true\n}"
+            },
+            "url": { "raw": "http://localhost:8090/api/classes/{{classSectionId}}", "host": ["localhost"], "protocol": "http", "port": "8090", "path": ["api", "classes", "{{classSectionId}}"] }
+          }
+        },
+        {
+          "name": "Assign Instructor To Class",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8090/api/classes/{{classSectionId}}/assign-instructor?instructorId={{instructorId}}",
+              "host": ["localhost"], "protocol": "http", "port": "8090",
+              "path": ["api", "classes", "{{classSectionId}}", "assign-instructor"],
+              "query": [{ "key": "instructorId", "value": "{{instructorId}}" }]
+            }
+          }
+        },
+        {
+          "name": "Enroll Student In Class",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8090/api/classes/{{classSectionId}}/enroll-student?studentId={{studentId}}",
+              "host": ["localhost"], "protocol": "http", "port": "8090",
+              "path": ["api", "classes", "{{classSectionId}}", "enroll-student"],
+              "query": [{ "key": "studentId", "value": "{{studentId}}" }]
+            }
+          }
+        },
+        {
+          "name": "Get Students In Class",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "http://localhost:8090/api/classes/{{classSectionId}}/students", "host": ["localhost"], "protocol": "http", "port": "8090", "path": ["api", "classes", "{{classSectionId}}", "students"] }
+          }
+        },
+        {
+          "name": "Delete Class",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "http://localhost:8090/api/classes/{{classSectionId}}", "host": ["localhost"], "protocol": "http", "port": "8090", "path": ["api", "classes", "{{classSectionId}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Grades",
+      "item": [
+        {
+          "name": "Get All Grades",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "http://localhost:8090/api/grades", "host": ["localhost"], "protocol": "http", "port": "8090", "path": ["api", "grades"] }
+          }
+        },
+        {
+          "name": "Get Grade By Id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "http://localhost:8090/api/grades/{{gradeId}}", "host": ["localhost"], "protocol": "http", "port": "8090", "path": ["api", "grades", "{{gradeId}}"] }
+          }
+        },
+        {
+          "name": "Get Grades By Student",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "http://localhost:8090/api/grades/student/{{studentId}}", "host": ["localhost"], "protocol": "http", "port": "8090", "path": ["api", "grades", "student", "{{studentId}}"] }
+          }
+        },
+        {
+          "name": "Get Grades By Class",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "http://localhost:8090/api/grades/class/{{classSectionId}}", "host": ["localhost"], "protocol": "http", "port": "8090", "path": ["api", "grades", "class", "{{classSectionId}}"] }
+          }
+        },
+        {
+          "name": "Get Student Final Grades By Academic Year",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8090/api/grades/student/{{studentId}}/final/{{academicYearId}}",
+              "host": ["localhost"], "protocol": "http", "port": "8090",
+              "path": ["api", "grades", "student", "{{studentId}}", "final", "{{academicYearId}}"]
+            }
+          }
+        },
+        {
+          "name": "Create Grade",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "if (body.id) { pm.collectionVariables.set('gradeId', body.id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": \"{{studentId}}\",\n  \"classSectionId\": {{classSectionId}},\n  \"assignmentName\": \"Quiz 1\",\n  \"score\": 85.5,\n  \"letterGrade\": \"B\",\n  \"date\": \"2026-02-01\",\n  \"notes\": \"Good effort\"\n}"
+            },
+            "url": { "raw": "http://localhost:8090/api/grades", "host": ["localhost"], "protocol": "http", "port": "8090", "path": ["api", "grades"] }
+          }
+        },
+        {
+          "name": "Bulk Create Grades",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"classSectionId\": {{classSectionId}},\n  \"assignmentName\": \"Midterm Exam\",\n  \"date\": \"2026-03-01\",\n  \"entries\": [\n    { \"studentId\": \"{{studentId}}\", \"score\": 90, \"letterGrade\": \"A\", \"notes\": \"Excellent\" }\n  ]\n}"
+            },
+            "url": { "raw": "http://localhost:8090/api/grades/bulk", "host": ["localhost"], "protocol": "http", "port": "8090", "path": ["api", "grades", "bulk"] }
+          }
+        },
+        {
+          "name": "Update Grade",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"score\": 92,\n  \"letterGrade\": \"A-\",\n  \"notes\": \"Regraded\"\n}"
+            },
+            "url": { "raw": "http://localhost:8090/api/grades/{{gradeId}}", "host": ["localhost"], "protocol": "http", "port": "8090", "path": ["api", "grades", "{{gradeId}}"] }
+          }
+        },
+        {
+          "name": "Delete Grade",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "http://localhost:8090/api/grades/{{gradeId}}", "host": ["localhost"], "protocol": "http", "port": "8090", "path": ["api", "grades", "{{gradeId}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Attendance",
+      "item": [
+        {
+          "name": "Get All Attendance",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "http://localhost:8090/api/attendance", "host": ["localhost"], "protocol": "http", "port": "8090", "path": ["api", "attendance"] }
+          }
+        },
+        {
+          "name": "Get Attendance By Id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "http://localhost:8090/api/attendance/{{attendanceId}}", "host": ["localhost"], "protocol": "http", "port": "8090", "path": ["api", "attendance", "{{attendanceId}}"] }
+          }
+        },
+        {
+          "name": "Get Attendance By Student",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "http://localhost:8090/api/attendance/student/{{studentId}}", "host": ["localhost"], "protocol": "http", "port": "8090", "path": ["api", "attendance", "student", "{{studentId}}"] }
+          }
+        },
+        {
+          "name": "Get Attendance By Class",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "http://localhost:8090/api/attendance/class/{{classSectionId}}", "host": ["localhost"], "protocol": "http", "port": "8090", "path": ["api", "attendance", "class", "{{classSectionId}}"] }
+          }
+        },
+        {
+          "name": "Get Attendance By Date",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "http://localhost:8090/api/attendance/date/2026-02-01", "host": ["localhost"], "protocol": "http", "port": "8090", "path": ["api", "attendance", "date", "2026-02-01"] }
+          }
+        },
+        {
+          "name": "Get Attendance By Date And Class",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8090/api/attendance/date/2026-02-01/class/{{classSectionId}}",
+              "host": ["localhost"], "protocol": "http", "port": "8090",
+              "path": ["api", "attendance", "date", "2026-02-01", "class", "{{classSectionId}}"]
+            }
+          }
+        },
+        {
+          "name": "Get Attendance By Class And Date (alternate route)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8090/api/attendance/class/{{classSectionId}}/date/2026-02-01",
+              "host": ["localhost"], "protocol": "http", "port": "8090",
+              "path": ["api", "attendance", "class", "{{classSectionId}}", "date", "2026-02-01"]
+            }
+          }
+        },
+        {
+          "name": "Create Attendance",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "if (body.id) { pm.collectionVariables.set('attendanceId', body.id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": \"{{studentId}}\",\n  \"classSectionId\": {{classSectionId}},\n  \"date\": \"2026-02-01\",\n  \"isPresent\": true,\n  \"isExcused\": false,\n  \"notes\": \"On time\"\n}"
+            },
+            "url": { "raw": "http://localhost:8090/api/attendance", "host": ["localhost"], "protocol": "http", "port": "8090", "path": ["api", "attendance"] }
+          }
+        },
+        {
+          "name": "Bulk Create Attendance",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"2026-02-02\",\n  \"classSectionId\": {{classSectionId}},\n  \"entries\": [\n    { \"studentId\": \"{{studentId}}\", \"isPresent\": true, \"isExcused\": false, \"notes\": null }\n  ]\n}"
+            },
+            "url": { "raw": "http://localhost:8090/api/attendance/bulk", "host": ["localhost"], "protocol": "http", "port": "8090", "path": ["api", "attendance", "bulk"] }
+          }
+        },
+        {
+          "name": "Update Attendance",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isPresent\": false,\n  \"isExcused\": true,\n  \"notes\": \"Updated to excused absence\"\n}"
+            },
+            "url": { "raw": "http://localhost:8090/api/attendance/{{attendanceId}}", "host": ["localhost"], "protocol": "http", "port": "8090", "path": ["api", "attendance", "{{attendanceId}}"] }
+          }
+        },
+        {
+          "name": "Delete Attendance",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "http://localhost:8090/api/attendance/{{attendanceId}}", "host": ["localhost"], "protocol": "http", "port": "8090", "path": ["api", "attendance", "{{attendanceId}}"] }
+          }
+        }
+      ]
+    }
+  ]
+}

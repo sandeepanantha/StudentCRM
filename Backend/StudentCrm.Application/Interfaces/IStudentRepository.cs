@@ -9,6 +9,5 @@ public interface IStudentRepository
     Task<Student> AddAsync(Student student);
     Task<Student> UpdateAsync(Student student);
     Task<bool> DeleteAsync(Guid id);
-    Task<Student?> GetByIdAsync(int id, CancellationToken cancellationToken);
-    Task<Student> PromoteStudentAsync(int studentId, int gradeLevelId);
+    Task<Student> PromoteStudentAsync(Guid studentId, int gradeLevelId);
 }
