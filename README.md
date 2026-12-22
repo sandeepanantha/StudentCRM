@@ -1,14 +1,14 @@
-# StudentCRM — Learning Full-Stack Development by Building It
+# StudentCRM — Building It with Local AI
 
 StudentCRM is a full-stack application for managing the day-to-day work of a
 school / training programme: instructors, class sections, enrollments,
 attendance, grades, and student promotion, with user authentication.
 
-I built it as a **self-learning project**. I did not start with these tools —
-I learned them by building this app, one bounded step at a time, and by
-working with local AI models through the Pi coding-agent harness. This
-README is therefore both the project overview and a record of what I taught
-myself along the way.
+I already knew the backend and frontend stack used here. What I was
+learning by building this app was working with local AI models through
+the Pi coding-agent harness — one bounded step at a time, all local, with
+no cloud / frontier models. This README is therefore both the project
+overview and a record of what I learned about AI along the way.
 
 ## What this project is for
 
@@ -35,52 +35,90 @@ toy demo:
 
 ## What I learned by building it
 
-### Backend — C# and .NET, learned by doing
+I already knew the backend and frontend stack used here, so this section
+is only about the AI side: learning to run useful local models on a
+consumer GPU (RTX 5070, 12 GB VRAM, 32 GB RAM, Windows) and drive them
+with Pi (`pi.dev`) — all local, no cloud / frontier models used for
+planning, coding, or debugging.
 
-| Tool / concept | What I used it for here | Evidence |
-|---|---|---|
-| **.NET 10 / C#** | The whole API, split into clean-architecture layers | `Backend/StudentCrm.Api`, `Application`, `Domain`, `Infrastructure` |
-| **ASP.NET Core Web API** | Controllers, routing, Swagger/OpenAPI, JWT auth | `StudentCrm.Api/Controllers`, `/swagger` |
-| **EF Core + Npgsql** | `AppDbContext`, entities, repositories, PostgreSQL persistence | `StudentCrm.Infrastructure` |
-| **PostgreSQL 17** | The database, started and seeded by Docker Compose | `docker-compose.yml` |
-| **Clean architecture** | Domain rules kept separate from persistence and HTTP | `Domain` → `Application` → `Infrastructure` → `Api` |
-| **MSTest** | Unit and integration tests for domain rules and application logic | `Backend/tests/` (incl. Testcontainers for Postgres) |
+> **The payoff: Glimmer on Basalt — fast *and* reliable.** On my PC
+> (Legion 5, RTX 5070 with 12 GB VRAM + 32 GB RAM), `Muse-Glimmer-1.5`
+> on Basalt is the first setup that felt like a reliable agent instead
+> of a fast-but-fragile one. The 11 GB pack fits the card
+> (`--kv nvfp4 --max-context 40960 --fit-max-tokens --spec 16`, DFlash 2
+> drafter, single slot), and with `PI_REASONING_LEVEL=low` its tokens go
+> into tool calls instead of thinking loops — so edits land complete,
+> instead of truncating mid-JSON like Bonsai did. That combination —
+> fast on Basalt, dependable as an agent — is what made the rest of
+> the build predictable.
 
-### Frontend — React and TypeScript
+### 1. Fast tokens ≠ a reliable agent
 
-| Tool / concept | What I used it for here | Evidence |
-|---|---|---|
-| **React 18 + TypeScript** | Pages for Dashboard, Students, Classes, Attendance, Grades, Instructors, Login, and Profile | `FrontEnd/src/` |
-| **Vite** | Dev server and build; `/api` is proxied to the backend | `FrontEnd/vite.config.ts` |
-| **MUI** | Material UI components, icons, and data grids | `FrontEnd/package.json` |
-| **React Router** | Client-side navigation between pages | `FrontEnd/src/App.tsx` |
+The starting point was `bonsai-2:27b` via Ollama (also tried via Aider).
+It generated tokens fast, but that did not make it useful for multi-file
+agent work:
 
-### Tooling, testing, and deployment
+- **Thinking loops:** reasoning models burned thousands of output tokens
+  in `<think>` blocks before writing code. Hiding the blocks only hid
+  them — they still cost tokens.
+- **Hidden context limits:** Ollama silently defaults to a 4,096-token
+  context, and harnesses clamp output to 4K–16K. `finish_reason: length`
+  meant `maxTokens` / `-c` was hit; `stop` with broken JSON meant the
+  model looped or stopped early.
+- **Low-bit quantization:** squeezing a 27B model into 12 GB with
+  Q2_0 (~2.5 bits/param) degraded coding and tool-calling reliability,
+  and blind layer-splitting put attention on slow PCIe.
 
-| Tool / concept | What I used it for here | Evidence |
-|---|---|---|
-| **Docker Compose** | One command brings up Postgres, the API, and the frontend | Root `docker-compose.yml` |
-| **Swagger / OpenAPI** | Interactive API documentation at `/swagger` | `StudentCrm.Api` |
-| **Postman** | Manual API testing alongside Swagger | `Backend/postman/` |
+Lesson: a non-thinking instruct model (`reasoning: false`) puts 100% of
+tokens into tool calls instead of thinking. Speed alone is not usefulness.
 
-### Local AI — learned by failure, not by tutorial
+### 2. Make the hardware work harder, not the model bigger
 
-The most hands-on part of this project was learning how to run useful
-local models on a consumer GPU (RTX 5070, 12 GB VRAM, 32 GB RAM,
-Windows) and drive them with Pi (`pi.dev`) — all local, no cloud /
-frontier models used for planning, coding, or debugging.
+The fix was placement, not scale — fit a 30B+ MoE model into 12 GB by
+keeping only what changes every token on the GPU:
 
 | Stage | What I learned |
 |---|---|
-| **Ollama** (`bonsai-2:27b`, `qwen2.5-coder:14b`, also tried via Aider) | Fast tokens ≠ reliable agent work: thinking loops, Ollama's hidden 4K context, and blind layer-splitting put whole transformer blocks on the CPU and truncated file writes mid-JSON. |
-| **llama.cpp** (`Qwen3-Coder-30B-A3B-Instruct`, Q4_K_M) | Selective MoE offloading (`--cpu-moe` / `--n-cpu-moe`): keep attention and the KV cache in VRAM, park inactive experts in system RAM; Flash Attention + q8_0 KV cache. |
-| **Basalt** (CUDA 13, Blackwell) | The fastest setup. First `Qwen4-35B-A3B` (NVFP4, int8 KV cache), then **Muse-Glimmer-1.5-30B-STQ-2.00bpw-Attn2.50** (NVFP4 KV cache, DFlash 2 drafter). |
-| **Pi harness** | Lean system prompts, small files (< 150 lines), one bounded prompt per step, `/compact` between steps, a codebase index (`/cbstatus`, `/cbindex`, `/cbrouter enforce`) instead of broad file reads, and `dotnet build` / `dotnet test` gates before the next step. |
+| **llama.cpp** (`Qwen3-Coder-30B-A3B-Instruct`, Q4_K_M) | Selective MoE offloading (`--cpu-moe` / `--n-cpu-moe`, `-ngl 99`): attention layers, shared experts and the KV cache stay in VRAM; inactive routed experts park in system RAM. Flash Attention + q8_0 KV cache, `-c 131072`. |
+| **Basalt** (CUDA 13, Blackwell) | Fastest *and* most reliable agent setup on this PC. First `Qwen4-35B-A3B` (NVFP4, int8 KV cache), then **Muse-Glimmer-1.5-30B-STQ-2.00bpw-Attn2.50** (NVFP4 KV cache, DFlash 2 drafter, 11 GB pack). The card, not the model, is the limit. |
 
-The core lesson, recorded in [`Backend/LEARNINGS.md`](Backend/LEARNINGS.md):
-the server context, `models.json` `contextWindow`, and `maxTokens` must
-agree — a mismatch truncates edits mid-write. Constraints taught me more
-than any single model upgrade.
+Mental model learned along the way: parameters are learned numbers;
+embeddings are only the token→vector lookup table; the **context window
+is the KV cache** — tokens saved for attention. Attention's Q/K/V
+matrices are what make isolated embeddings understand context.
+
+### 3. Pi auto-compaction: three numbers must agree
+
+Auto-compaction only works if the server, `models.json`, and the harness
+all agree. The recurring bug was a mismatch:
+
+```
+server -c / --max-context   ← what the engine actually allows
+models.json contextWindow   ← when Pi compacts (≈75% of the window)
+models.json maxTokens      ← cap per response / edit tool call
+```
+
+Ollama's 4K default and the later 65,536 / 40,960 settings all broke
+edits mid-write until the three were aligned. Diagnose, don't guess:
+`length` → raise `-c` + `maxTokens`; `stop` + broken JSON → loop →
+repeat-penalty, Flash Attention, q8_0 KV.
+
+### 4. Constraints taught me more than any model upgrade
+
+- **Small files, one at a time:** every file under 150 lines, one bounded
+  prompt per step — a single edit stays well under `maxTokens` and never
+  mid-JSON.
+- **Manual hygiene:** `/compact` and `/clear` between steps, not only
+  when Pi auto-compacts; lean harness (sub-1,000-token footprint,
+  codebase index instead of broad file reads); `PI_REASONING_LEVEL=low`.
+- **Failure-driven iteration:** every truncation or overflow became a
+  diagnostic (`finish_reason`, `-c`, `maxTokens`, KV precision), not a
+  retry with a bigger prompt.
+- **Keep the experiments in writing:** `Backend/AI.txt`, `AI 2.txt`,
+  and `Backend/PI_COMMANDS.md` are the lab notebook — commands and
+  Q&A recorded before they were understood, then re-read.
+
+The full retrospective is in [`Backend/LEARNINGS.md`](Backend/LEARNINGS.md).
 
 ## Architecture
 

@@ -39,12 +39,17 @@ The fix was placement, not scale — fit a 30B+ MoE model into
   q8_0 KV cache (`--cache-type-k q8_0 --cache-type-v q8_0`),
   `-c 131072`, `-n -1`, `--repeat-penalty 1.05` (breaks loops),
   sampling `temp 0.7 / top-p 0.8 / top-k 20`.
-- **Basalt (Strata fork, CUDA 13, Blackwell):** fastest of the three.
+- **Basalt (Strata fork, CUDA 13, Blackwell):** fastest of the three,
+  and the first setup that felt like a *reliable* agent on this PC.
   Qwen4-35B-A3B NVFP4, then Muse-Glimmer-1.5-30B-STQ-2.00bpw-Attn2.50
   (`--kv nvfp4 --max-context 40960 --fit-max-tokens --spec 16`
   DFlash 2 drafter, single slot, `--vram-reserve-mib 128`).
   11 GB pack fits the card; the pack supports up to 1,048,576
-  positions — the card, not the model, is the limit.
+  positions — the card, not the model, is the limit. With
+  `PI_REASONING_LEVEL=low`, Glimmer spends its tokens on tool calls
+  instead of thinking loops, so edits land complete rather than
+  truncating mid-JSON like Bonsai did — fast on Basalt, dependable
+  as an agent on this RTX 5070.
 
 Mental model learned along the way: parameters are learned numbers;
 embeddings are only the token→vector lookup table; the **context
@@ -119,6 +124,8 @@ believes it has more room than the server actually has.
 > quantization destroy agent reliability. The pivot was hardware
 > placement (attention/KV in VRAM, experts in RAM) and three
 > aligned numbers — server context, `contextWindow`, `maxTokens` —
-> plus small, bounded, compacted steps. Pi.dev stopped being a
-> bottleneck once I stopped feeding it huge prompts and let it
-> compact before the server ran out of room.
+> plus small, bounded, compacted steps. Glimmer on Basalt is the
+> payoff: the first setup that is both fast and a reliable agent on
+> this PC. Pi.dev stopped being a bottleneck once I stopped feeding
+> it huge prompts and let it compact before the server ran out of
+> room.
