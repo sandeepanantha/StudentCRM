@@ -81,6 +81,7 @@ The application uses the following environment variables:
 
 - `ConnectionStrings__DefaultConnection` - PostgreSQL connection string
 - `ASPNETCORE_ENVIRONMENT` - Environment setting (Development, Production, etc.)
+- `Jwt__Secret` (via `JWT_SECRET` in `.env`) - JWT signing secret (>= 32 bytes). Required in Docker Compose: the container defaults to Production, so the dev-only `Jwt:Secret` in `appsettings.Development.json` is not loaded. Without it the API exits with `Jwt:Secret must be configured (at least 32 bytes).` See `.env.example`.
 
 ## API Endpoints
 

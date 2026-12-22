@@ -104,6 +104,25 @@ Please refer to the [Backend Startup Documentation](./BACKEND_STARTUP.md) for de
 - Track attendance
 - Record grade entries
 - Promote students
+- User authentication (JWT login/register, PBKDF2-SHA256 password hashes)
+
+## Authentication
+
+Login accounts live in the `Users` table (EF Core `User` entity + Liquibase `create-users-table` changeSet, both in `StudentCrm.Infrastructure`). Passwords are stored only as PBKDF2-SHA256 hashes; tokens are JWTs (issuer/audience `StudentCrm`, 60-minute expiry). Configure `Jwt:Secret` (>= 32 bytes) — a dev-only fallback is used in Development.
+
+Endpoints (`api/auth`):
+
+- `POST /api/auth/register` — create a user (Student role), returns a token
+- `POST /api/auth/login` — log in, returns a token
+- `GET /api/auth/me` — current user from the Bearer token
+
+Sample users (seeded on startup and in `Database/seed/seed.sql`; **development only** — change these passwords):
+
+| Username | Password | Role |
+|----------|----------|------|
+| `admin` | `Admin123!` | Admin |
+| `sarah.mitchell` | `Password123!` | Instructor |
+| `alice.johnson` | `Password123!` | Student |
 
 ## Prerequisites
 

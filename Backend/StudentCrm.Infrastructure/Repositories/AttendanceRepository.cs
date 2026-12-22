@@ -14,46 +14,46 @@ public class AttendanceRepository : IAttendanceRepository
         _context = context;
     }
 
-    public async Task<IEnumerable<AttendanceRecord>> GetAllAsync()
+    public async Task<IEnumerable<AttendanceRecord>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        return await _context.AttendanceRecords.ToListAsync();
+        return await _context.AttendanceRecords.ToListAsync(cancellationToken);
     }
 
-    public async Task<AttendanceRecord?> GetByIdAsync(int id)
+    public async Task<AttendanceRecord?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
-        return await _context.AttendanceRecords.FindAsync(id);
+        return await _context.AttendanceRecords.FindAsync(new object[] { id }, cancellationToken);
     }
 
-    public async Task<AttendanceRecord> AddAsync(AttendanceRecord attendance)
+    public async Task<AttendanceRecord> AddAsync(AttendanceRecord attendance, CancellationToken cancellationToken = default)
     {
         _context.AttendanceRecords.Add(attendance);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
         return attendance;
     }
 
-    public async Task<List<AttendanceRecord>> BulkAddAsync(IEnumerable<AttendanceRecord> attendances)
+    public async Task<List<AttendanceRecord>> BulkAddAsync(IEnumerable<AttendanceRecord> attendances, CancellationToken cancellationToken = default)
     {
         var records = attendances.ToList();
         _context.AttendanceRecords.AddRange(records);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
         return records;
     }
 
-    public async Task<AttendanceRecord> UpdateAsync(AttendanceRecord attendance)
+    public async Task<AttendanceRecord> UpdateAsync(AttendanceRecord attendance, CancellationToken cancellationToken = default)
     {
         _context.AttendanceRecords.Update(attendance);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
         return attendance;
     }
 
-    public async Task<bool> DeleteAsync(int id)
+    public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
-        var attendance = await _context.AttendanceRecords.FindAsync(id);
+        var attendance = await _context.AttendanceRecords.FindAsync(new object[] { id }, cancellationToken);
         if (attendance is null)
             return false;
 
         _context.AttendanceRecords.Remove(attendance);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
         return true;
     }
 

@@ -14,38 +14,38 @@ public class InstructorRepository : IInstructorRepository
         _context = context;
     }
 
-    public async Task<IEnumerable<Instructor>> GetAllAsync()
+    public async Task<IEnumerable<Instructor>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        return await _context.Instructors.ToListAsync();
+        return await _context.Instructors.ToListAsync(cancellationToken);
     }
 
-    public async Task<Instructor?> GetByIdAsync(int id)
+    public async Task<Instructor?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
-        return await _context.Instructors.FindAsync(id);
+        return await _context.Instructors.FindAsync(new object[] { id }, cancellationToken);
     }
 
-    public async Task<Instructor> AddAsync(Instructor instructor)
+    public async Task<Instructor> AddAsync(Instructor instructor, CancellationToken cancellationToken = default)
     {
         _context.Instructors.Add(instructor);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
         return instructor;
     }
 
-    public async Task<Instructor> UpdateAsync(Instructor instructor)
+    public async Task<Instructor> UpdateAsync(Instructor instructor, CancellationToken cancellationToken = default)
     {
         _context.Instructors.Update(instructor);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
         return instructor;
     }
 
-    public async Task<bool> DeleteAsync(int id)
+    public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
-        var instructor = await _context.Instructors.FindAsync(id);
+        var instructor = await _context.Instructors.FindAsync(new object[] { id }, cancellationToken);
         if (instructor is null)
             return false;
 
         _context.Instructors.Remove(instructor);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
         return true;
     }
 }

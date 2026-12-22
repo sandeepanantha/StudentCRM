@@ -45,6 +45,13 @@ services:
       - "8090:8090"
     environment:
       - ConnectionStrings__DefaultConnection=host=db;port=5432;database=studentcrm;username=postgres;password=postgres;
+      # The container defaults to Production, so appsettings.Development.json
+      # (which contains Jwt:Secret) is not loaded. Pass the secret explicitly
+      # via Jwt__Secret (override with JWT_SECRET in .env / shell). The
+      # dev-only default below matches appsettings.Development.json and
+      # must never be used outside local development.
+      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Development}
+      - Jwt__Secret=${JWT_SECRET:-dev-only-jwt-secret-change-me-please-32+}
 
 volumes:
   db_data:

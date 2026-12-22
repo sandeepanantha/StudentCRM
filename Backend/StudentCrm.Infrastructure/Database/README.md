@@ -13,6 +13,7 @@ The database includes the following tables:
 - Enrollments
 - AttendanceRecords
 - GradeEntries
+- Users (login accounts: PBKDF2-SHA256 password hashes, JWT auth)
 
 ## Using Liquibase
 
@@ -106,6 +107,16 @@ To reset the database to a clean state:
 ```powershell
 .\reset-db.ps1
 ```
+
+## Sample Login Accounts
+
+Seeded on API startup and by `seed/seed.sql` (PBKDF2-SHA256 hashes, idempotent inserts). **Development only** — change these passwords:
+
+| Username | Password | Role |
+|----------|----------|------|
+| `admin` | `Admin123!` | Admin (0) |
+| `sarah.mitchell` | `Password123!` | Instructor (1) |
+| `alice.johnson` | `Password123!` | Student (2) |
 
 ## Testing the Setup
 

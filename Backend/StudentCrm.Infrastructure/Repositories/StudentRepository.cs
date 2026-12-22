@@ -14,47 +14,54 @@ public class StudentRepository : IStudentRepository
         _context = context;
     }
 
-    public async Task<IEnumerable<Student>> GetAllAsync()
+    public async Task<IEnumerable<Student>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        return await _context.Students.ToListAsync();
+        return await _context.Students.ToListAsync(cancellationToken);
     }
 
-    public async Task<Student?> GetByIdAsync(Guid id)
+    public async Task<Student?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        return await _context.Students.FindAsync(id);
+        return await _context.Students.FindAsync(new object[] { id }, cancellationToken);
     }
 
-    public async Task<Student> AddAsync(Student student)
+    public async Task<IEnumerable<Student>> GetByIdsAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken = default)
+    {
+        return await _context.Students
+            .Where(s => ids.Contains(s.Id))
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<Student> AddAsync(Student student, CancellationToken cancellationToken = default)
     {
         _context.Students.Add(student);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
         return student;
     }
 
-    public async Task<Student> UpdateAsync(Student student)
+    public async Task<Student> UpdateAsync(Student student, CancellationToken cancellationToken = default)
     {
         _context.Students.Update(student);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
         return student;
     }
 
-    public async Task<bool> DeleteAsync(Guid id)
+    public async Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        var student = await _context.Students.FindAsync(id);
+        var student = await _context.Students.FindAsync(new object[] { id }, cancellationToken);
         if (student == null) return false;
         
         _context.Students.Remove(student);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
         return true;
     }
 
-    public async Task<Student> PromoteStudentAsync(Guid studentId, int gradeLevelId)
+    public async Task<Student> PromoteStudentAsync(Guid studentId, int gradeLevelId, CancellationToken cancellationToken = default)
     {
-        var student = await _context.Students.FindAsync(studentId);
+        var student = await _context.Students.FindAsync(new object[] { studentId }, cancellationToken);
         if (student == null) throw new ArgumentException("Student not found", nameof(studentId));
         
         student.PromoteToGradeLevel(gradeLevelId);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
         return student;
     }
 }

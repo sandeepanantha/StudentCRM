@@ -14,46 +14,46 @@ public class GradeEntryRepository : IGradeEntryRepository
         _context = context;
     }
 
-    public async Task<IEnumerable<GradeEntry>> GetAllAsync()
+    public async Task<IEnumerable<GradeEntry>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        return await _context.GradeEntries.ToListAsync();
+        return await _context.GradeEntries.ToListAsync(cancellationToken);
     }
 
-    public async Task<GradeEntry?> GetByIdAsync(int id)
+    public async Task<GradeEntry?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
-        return await _context.GradeEntries.FindAsync(id);
+        return await _context.GradeEntries.FindAsync(new object[] { id }, cancellationToken);
     }
 
-    public async Task<GradeEntry> AddAsync(GradeEntry gradeEntry)
+    public async Task<GradeEntry> AddAsync(GradeEntry gradeEntry, CancellationToken cancellationToken = default)
     {
         _context.GradeEntries.Add(gradeEntry);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
         return gradeEntry;
     }
 
-    public async Task<List<GradeEntry>> BulkAddAsync(IEnumerable<GradeEntry> gradeEntries)
+    public async Task<List<GradeEntry>> BulkAddAsync(IEnumerable<GradeEntry> gradeEntries, CancellationToken cancellationToken = default)
     {
         var entries = gradeEntries.ToList();
         _context.GradeEntries.AddRange(entries);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
         return entries;
     }
 
-    public async Task<GradeEntry> UpdateAsync(GradeEntry gradeEntry)
+    public async Task<GradeEntry> UpdateAsync(GradeEntry gradeEntry, CancellationToken cancellationToken = default)
     {
         _context.GradeEntries.Update(gradeEntry);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
         return gradeEntry;
     }
 
-    public async Task<bool> DeleteAsync(int id)
+    public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
-        var gradeEntry = await _context.GradeEntries.FindAsync(id);
+        var gradeEntry = await _context.GradeEntries.FindAsync(new object[] { id }, cancellationToken);
         if (gradeEntry is null)
             return false;
 
         _context.GradeEntries.Remove(gradeEntry);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
         return true;
     }
 

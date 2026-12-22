@@ -4,9 +4,9 @@ namespace StudentCrm.Application.Interfaces;
 
 public interface IInstructorRepository
 {
-    Task<IEnumerable<Instructor>> GetAllAsync();
-    Task<Instructor?> GetByIdAsync(int id);
-    Task<Instructor> AddAsync(Instructor instructor);
-    Task<Instructor> UpdateAsync(Instructor instructor);
-    Task<bool> DeleteAsync(int id);
+    Task<IEnumerable<Instructor>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<Instructor?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
+    Task<Instructor> AddAsync(Instructor instructor, CancellationToken cancellationToken = default);
+    Task<Instructor> UpdateAsync(Instructor instructor, CancellationToken cancellationToken = default);
+    Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default);
 }

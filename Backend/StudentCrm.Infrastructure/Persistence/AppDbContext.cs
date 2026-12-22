@@ -13,6 +13,7 @@ public class AppDbContext : DbContext
     public DbSet<Enrollment> Enrollments { get; set; } = null!;
     public DbSet<AttendanceRecord> AttendanceRecords { get; set; } = null!;
     public DbSet<GradeEntry> GradeEntries { get; set; } = null!;
+    public DbSet<User> Users { get; set; } = null!;
 
     public AppDbContext(DbContextOptions<AppDbContext> options)
         : base(options)

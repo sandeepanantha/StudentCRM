@@ -14,38 +14,38 @@ public class ClassSectionRepository : IClassSectionRepository
         _context = context;
     }
 
-    public async Task<IEnumerable<ClassSection>> GetAllAsync()
+    public async Task<IEnumerable<ClassSection>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        return await _context.ClassSections.ToListAsync();
+        return await _context.ClassSections.ToListAsync(cancellationToken);
     }
 
-    public async Task<ClassSection?> GetByIdAsync(int id)
+    public async Task<ClassSection?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
-        return await _context.ClassSections.FindAsync(id);
+        return await _context.ClassSections.FindAsync(new object[] { id }, cancellationToken);
     }
 
-    public async Task<ClassSection> AddAsync(ClassSection classSection)
+    public async Task<ClassSection> AddAsync(ClassSection classSection, CancellationToken cancellationToken = default)
     {
         _context.ClassSections.Add(classSection);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
         return classSection;
     }
 
-    public async Task<ClassSection> UpdateAsync(ClassSection classSection)
+    public async Task<ClassSection> UpdateAsync(ClassSection classSection, CancellationToken cancellationToken = default)
     {
         _context.ClassSections.Update(classSection);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
         return classSection;
     }
 
-    public async Task<bool> DeleteAsync(int id)
+    public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
-        var classSection = await _context.ClassSections.FindAsync(id);
+        var classSection = await _context.ClassSections.FindAsync(new object[] { id }, cancellationToken);
         if (classSection is null)
             return false;
 
         _context.ClassSections.Remove(classSection);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
         return true;
     }
 

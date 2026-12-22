@@ -1,3 +1,4 @@
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 using StudentCrm.Application.Interfaces;
 using StudentCrm.Domain.Entities;
@@ -23,6 +24,42 @@ builder.Services.AddScoped<IClassSectionRepository, StudentCrm.Infrastructure.Re
 builder.Services.AddScoped<IAttendanceRepository, StudentCrm.Infrastructure.Repositories.AttendanceRepository>();
 builder.Services.AddScoped<IGradeEntryRepository, StudentCrm.Infrastructure.Repositories.GradeEntryRepository>();
 builder.Services.AddScoped<IEnrollmentRepository, StudentCrm.Infrastructure.Repositories.EnrollmentRepository>();
+builder.Services.AddScoped<IUserRepository, StudentCrm.Infrastructure.Repositories.UserRepository>();
+builder.Services.AddSingleton<IPasswordHasher, StudentCrm.Infrastructure.Security.PasswordHasher>();
+
+// JWT authentication. Configure Jwt:Secret (>= 32 bytes) in appsettings / environment;
+// a dev-only fallback is used in Development so `dotnet run` works out of the box.
+var jwtSecret = builder.Configuration["Jwt:Secret"];
+if (string.IsNullOrWhiteSpace(jwtSecret) && builder.Environment.IsDevelopment())
+{
+    jwtSecret = "dev-only-jwt-secret-change-me-please-32+";
+}
+if (string.IsNullOrWhiteSpace(jwtSecret))
+    throw new InvalidOperationException("Jwt:Secret must be configured (at least 32 bytes).");
+builder.Services.AddSingleton<ITokenService>(new StudentCrm.Infrastructure.Security.JwtTokenService(
+    jwtSecret,
+    expiresMinutes: builder.Configuration.GetValue<int>("Jwt:ExpiresMinutes", 60),
+    issuer: builder.Configuration["Jwt:Issuer"] ?? "StudentCrm",
+    audience: builder.Configuration["Jwt:Audience"] ?? "StudentCrm"));
+
+builder.Services.AddAuthentication("Bearer")
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new Microsoft.IdentityModel.Tokens.TokenValidationParameters
+        {
+            ValidIssuer = builder.Configuration["Jwt:Issuer"] ?? "StudentCrm",
+            ValidAudience = builder.Configuration["Jwt:Audience"] ?? "StudentCrm",
+            // Without this, JwtBearer cannot validate tokens signed by
+            // JwtTokenService: it returns 401 "The signature key was not found".
+            IssuerSigningKey = new Microsoft.IdentityModel.Tokens.SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(jwtSecret)),
+            ValidateIssuerSigningKey = true,
+            RequireExpirationTime = true,
+            ClockSkew = TimeSpan.FromMinutes(5)
+        };
+        options.RequireHttpsMetadata = builder.Environment.IsProduction();
+    });
+builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
@@ -54,6 +91,10 @@ if (!dbContext.GradeLevels.Any())
 
 dbContext.SaveChanges();
 
+// Seed sample login accounts (development only — change these passwords).
+// Idempotent: skips accounts whose username already exists.
+SeedSampleUsers(dbContext, scope.ServiceProvider.GetRequiredService<IPasswordHasher>());
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
@@ -62,8 +103,29 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
 
 app.Run();
+
+// Sample users — credentials are documented in README.md. Passwords are
+// hashed at seed time (PBKDF2-SHA256); never stored in plain text.
+static void SeedSampleUsers(StudentCrm.Infrastructure.Persistence.AppDbContext dbContext, IPasswordHasher passwordHasher)
+{
+    var sampleUsers = new[]
+    {
+        ("admin", "admin@studentcrm.local", "Admin", "User", "Admin123!", UserRole.Admin),
+        ("sarah.mitchell", "sarah.mitchell@school.test", "Sarah", "Mitchell", "Password123!", UserRole.Instructor),
+        ("alice.johnson", "alice.johnson@student.test", "Alice", "Johnson", "Password123!", UserRole.Student)
+    };
+    foreach (var (username, email, firstName, lastName, password, role) in sampleUsers)
+    {
+        if (dbContext.Users.Any(u => u.Username == username))
+            continue;
+        dbContext.Users.Add(new User(username, email, firstName, lastName,
+            passwordHasher.Hash(password), role));
+    }
+    dbContext.SaveChanges();
+}

@@ -22,23 +22,23 @@ public class EnrollmentRepository : IEnrollmentRepository
             .ToListAsync(cancellationToken);
     }
 
-    public async Task<Enrollment?> GetEnrollmentByStudentAndClassAsync(Guid studentId, int classSectionId)
+    public async Task<Enrollment?> GetEnrollmentByStudentAndClassAsync(Guid studentId, int classSectionId, CancellationToken cancellationToken = default)
     {
         return await _context.Enrollments
-            .FirstOrDefaultAsync(e => e.StudentId == studentId && e.ClassSectionId == classSectionId);
+            .FirstOrDefaultAsync(e => e.StudentId == studentId && e.ClassSectionId == classSectionId, cancellationToken);
     }
 
-    public async Task<IEnumerable<Enrollment>> GetEnrollmentsByClassAsync(int classSectionId)
+    public async Task<IEnumerable<Enrollment>> GetEnrollmentsByClassAsync(int classSectionId, CancellationToken cancellationToken = default)
     {
         return await _context.Enrollments
             .Where(e => e.ClassSectionId == classSectionId)
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
     }
 
-    public async Task<Enrollment> AddAsync(Enrollment enrollment)
+    public async Task<Enrollment> AddAsync(Enrollment enrollment, CancellationToken cancellationToken = default)
     {
         _context.Enrollments.Add(enrollment);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
         return enrollment;
     }
 }
