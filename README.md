@@ -1,10 +1,27 @@
-# StudentCRM
+# StudentCRM — Agentic Engineering, Built Locally
 
-A full-stack Student CRM — and a demonstration that a complete application
-can be built end-to-end with locally hosted AI models, driven through a
-coding-agent harness, on modest consumer hardware.
+A full-stack Student CRM built end-to-end by an **agile agentic workflow**:
+a local LLM agent, operating through a coding-agent harness, scaffolded
+the domain, persistence, endpoints, tests, and frontend — on a 12 GB
+consumer GPU, with frontier cloud models used only for planning and
+stubborn escalations.
 
-## Purpose
+> **For hiring managers:** this is not a demo of a model name. It is
+> evidence of an end-to-end agent workflow — hybrid local/cloud routing,
+> validated multi-step tool calls, and deterministic build/test gates —
+> producing a complete, working product.
+
+## Outcomes
+
+| Outcome | How it was proven |
+|---|---|
+| **Complete full-stack product, locally built** | .NET 10 API + PostgreSQL + React frontend, xUnit tests, and Docker Compose — generated and iterated entirely with local models on an RTX 5070 (12 GB VRAM, 32 GB RAM). |
+| **Hybrid local/cloud routing by complexity** | Local quantized models were the daily driver (~170 tok/s reported on Basalt, zero per-token API cost for routine work). A frontier model was invoked only for architectural planning or after a local attempt failed twice — then work returned to local. |
+| **Deterministic multi-step tool execution** | Every agent step was bounded to one file / one rule set and gated by `dotnet build` + `dotnet test` before moving on. No step was trusted without a passing build. |
+| **Safe, schema-aware agent work** | A codebase index (`/cbstatus`, `/cbindex`, `/cbrouter enforce`) was used instead of broad file reads, so the agent read the relevant schema and rules before editing. |
+| **Quantization + local inference, tuned by failure** | Ollama → llama.cpp → Basalt was an iterative search driven by truncation, context-cap, and MoE-placement failures — see [the journey](#the-journey-ollama--llamacpp--basalt) below. |
+
+## The application
 
 StudentCRM manages the day-to-day operations of a school / training
 programme:
@@ -20,24 +37,47 @@ programme:
 - **Authentication** — JWT login/register (PBKDF2-SHA256 password hashes),
   with Admin / Instructor / Student roles
 
-The point of the effort is twofold: a working Student CRM, and proof that
-local models can do real agentic coding — scaffolding, domain rules,
-persistence, endpoints, tests, and a frontend — without relying on a cloud
-model for everyday work.
+```mermaid
+flowchart LR
+    subgraph Agent["Agentic workflow (Pi harness)"]
+        A["Local model<br/>(Basalt / llama.cpp / Ollama)"] --> B["Tool calls<br/>read · edit · bash"]
+        B --> C["Schema / codebase index"]
+        C --> D["dotnet build + dotnet test"]
+        D -->|"pass"| B
+        D -->|"fail twice"| E["Frontier model<br/>(planning / escalation only)"]
+        E --> B
+    end
+    subgraph App["Full-stack product"]
+        F["React + TypeScript<br/>Vite, MUI"] --> G["ASP.NET Core Web API<br/>.NET 10, EF Core"]
+        G --> H["PostgreSQL 17"]
+    end
+    B --> F
+    B --> G
+```
 
-## How this was built
+## How the agent worked
 
-Built with **Pi (pi.dev)** as the coding-agent harness, running locally
-hosted models:
+The working principle was **agent = model + harness**: the model was only
+half of the system. The other half was memory, context, tools, system
+prompt, skills, and subagents — all kept deliberately lean.
 
-- **Qwen4** (`Qwen4-35B-A3B`, NVFP4) served by **Basalt** — a
-  performance-focused CUDA 13 fork of the Strata inference engine, tuned
-  for Blackwell (RTX 50-series) GPUs
-- **Muse Glimpse**, also hosted locally
+1. **Bounded, sequential prompts.** One file at a time, each under ~150
+   lines, so the agent wrote immediately instead of looping. Scaffold →
+   domain entities → persistence → one business-rule set at a time →
+   endpoints → tests.
+2. **Tool calling with validation gates.** File edits were always followed
+   by `dotnet build` / `dotnet test`; failures were fixed before the next
+   prompt. A non-thinking instruct model (`reasoning: false`) put 100% of
+   output tokens into tool calls instead of `<think>` loops.
+3. **Context optimization.** Pi's sub-1,000-token system-prompt footprint
+   and the codebase index replaced 10,000–15,000-token IDE extensions that
+   forced the GPU to re-prefill every turn. `/compact` / `/clear` between
+   steps kept prefill fast.
+4. **Aligned context ceilings.** Server context, `models.json`
+   `contextWindow`, and `maxTokens` were kept in sync — otherwise agents
+   truncated mid-write (`finish_reason: length`).
 
-Hardware: NVIDIA RTX 5070 (12 GB VRAM) + 32 GB system RAM.
-
-### The journey: `ollama → llama.cpp → basalt`
+## The journey: `ollama → llama.cpp → basalt`
 
 This was not a single-model build. The working notes in
 `Backend/AI*.txt` record an iterative search for a local setup fast and
@@ -53,83 +93,42 @@ reliable enough for multi-file agentic coding on a 12 GB GPU:
   attention layers and KV cache in VRAM, park inactive experts in system
   RAM. `Qwen3-Coder-30B-A3B-Instruct` (Q4_K_M) was the reliable file-writing
   model here, with Flash Attention and q8_0 KV cache quantization.
-- **Basalt** — the final, fastest setup, serving **Qwen4-35B-A3B**.
+- **Basalt** — the final, fastest setup, a CUDA 13 fork of the Strata
+  inference engine tuned for Blackwell (RTX 50-series) GPUs. Current:
+  **Muse-Glimmer-1.5-30B-STQ-2.00bpw-Attn2.50** (NVFP4 KV cache,
+  DFlash 2 drafter); earlier: **Qwen4-35B-A3B** (NVFP4, int8 KV cache).
 
 The harness itself evolved too: `Cline → Kilo → Aider → Pi.dev`. Pi won
-because it keeps system prompts lean — see below.
+because it keeps system prompts lean.
 
-### Agent = Model + Harness
+### Hybrid routing, in practice
 
-The notes frame the work as: **agent = model + harness**, where the
-harness is memory, context, tools, system prompt, skills, and subagents.
-Pi was configured with a lean `~/.pi/agent/APPEND_SYSTEM.md` and
-`AGENTS.md` (sub-1,000-token footprint, ~150-line files), plus extensions
-`pi-web-access`, `pi-subagents-lite`, and a memory extension — instead of
-heavy IDE extensions that inject 10,000–15,000 tokens of instructions on
-every turn and force the GPU to re-process them. Codebase indexing was
-built into Pi with `/cbstatus`, `/cbindex`, and `/cbrouter enforce`
-(prioritise the index over broad file reads), with `/compact` / `/clear`
-between steps.
+- **Routine work** (scaffolding, entities, rules, endpoints, tests):
+  local model only.
+- **Planning** — a frontier model wrote the architectural plan or
+  `AGENTS.md` spec, then the local model executed the edits.
+- **Breaking a stubborn loop** — if the local model failed twice on the
+  same bug or test failure, that single turn was escalated to a frontier
+  model, then work returned to local.
 
-### Four bottlenecks that had to be tuned together
+## Skills demonstrated
 
-1. **Selective MoE offloading** — `--n-cpu-moe` / `--cpu-moe` instead of
-   Ollama's blind layer splitting: attention and active KV cache stay on
-   the RTX 5070, inactive experts live in 32 GB system RAM.
-2. **Hidden context and output caps** — raise `-c` and match Pi's
-   `contextWindow` / `maxTokens` in `models.json` (32K–131K in the notes);
-   otherwise agents truncate mid-write.
-3. **Thinking models spinning in loops** — reasoning models burn output
-   tokens arguing in `<think>` tags before writing code. A non-thinking
-   instruct model with `reasoning: false` puts 100% of tokens into tool
-   calls.
-4. **Lean harness overhead** — Pi's small prompt footprint plus the
-   150-line file rule keeps prefill nearly instantaneous on the local GPU.
+| Keyword | Demonstrated in this repo | Status |
+|---|---|---|
+| **Agentic Workflows** | Bounded multi-step agent loop with build/test gates and escalation policy | ✅ Demonstrated |
+| **Tool Calling** | Pi harness tool calls (read / edit / bash) for file writes, builds, and tests | ✅ Demonstrated |
+| **Local LLM Inference** | Ollama, llama.cpp, and Basalt (CUDA 13, Blackwell) serving quantized models locally | ✅ Demonstrated |
+| **Quantization** | NVFP4, STQ 2.00 bpw, Q4_K_M, q8_0 KV cache, int8 KV cache, MoE expert offloading | ✅ Demonstrated |
+| **Context Optimization** | Lean harness, codebase index, `/compact`, aligned `contextWindow` / `maxTokens` / server context | ✅ Demonstrated |
+| **.NET** | .NET 10, ASP.NET Core, EF Core + Npgsql, clean architecture, xUnit | ✅ Demonstrated |
+| **Python** | Python serving/conversion tooling around the inference engines (Basalt `serve.server`, `convert.py`) | ✅ Used in tooling |
+| **Model Context Protocol (MCP)** | Tool-schema discipline and indexed codebase access, transferable to MCP servers; not yet implemented as a server | 🔜 Next phase |
+| **LangChain** | Agent orchestration patterns transferable from the Pi harness; not used in this codebase | 🔜 Next phase |
 
-When responses still truncated: `finish_reason: length` means the server
-hit `n_predict`/`maxTokens` or filled `-c` — raise both; a broken JSON with
-`finish_reason: stop` means the model looped — use `--repeat-penalty 1.05`,
-Flash Attention, and q8_0 KV quantization.
-
-### The prompting method
-
-`Backend/AI prompts.txt` is the build script: feed Pi **small, bounded
-prompts sequentially** so it writes files immediately instead of looping,
-one file at a time, each under ~150 lines:
-
-1. **Scaffold** — `dotnet new sln` + class libraries + web API, wire
-   project references, remove boilerplate.
-2. **Domain first** — entities one at a time (`AcademicYear`, `GradeLevel`,
-   `Instructor`, `ClassSection`, `Enrollment`, `AttendanceRecord`,
-   `GradeEntry`).
-3. **Persistence** — EF Core + Npgsql `AppDbContext`, unique indexes,
-   PostgreSQL cascade behaviours.
-4. **Business rules, one set at a time** — enrollment capacity / duplicate
-   and prerequisite checks; attendance percentage with the 75% `AtRisk`
-   threshold; weighted grades (weights ≤ 100%, scores within `MaxPoints`,
-   promotion at ≥ 60% with no `AtRisk` flag); instructor schedule conflicts
-   and a 5-class teaching cap.
-5. **Endpoints** — one resource per prompt (Instructors, Classes,
-   Attendance bulk marking, Grades, promotion), then `dotnet build`.
-6. **Tests** — xUnit tests per rule set, run `dotnet test` and fix failures
-   before moving on.
-
-### Hybrid workflow
-
-The local model was the daily driver (~170 tok/s on Basalt). A frontier /
-cloud model was used only sparingly:
-
-1. **Planning** — let a frontier model write the architectural plan or
-   `AGENTS.md` spec, then switch back to local Qwen4 to execute the edits.
-2. **Breaking a stubborn loop** — if the local model fails twice on the
-   same bug or test failure, escalate that single turn, then return to
-   local.
-
-The full reproduction guide — Basalt setup, Pi configuration, the
-llama.cpp / Qwen3-Coder alternative, and the bounded prompting workflow —
-is in [`Backend/README.md`](Backend/README.md). The raw working notes
-behind this section are preserved in `Backend/AI.txt`, `Backend/AI 2.txt`,
-`Backend/AI prompts.txt`, and `Backend/AI commands`.
+> **Honesty note:** MCP and LangChain are not implemented in this repo —
+> they are marked as the next phase. Everything marked ✅ is in the code,
+> configs, or working notes above. A recruiter or interviewer can verify
+> each claim against the files linked in [Further reading](#further-reading).
 
 ## Stack
 
@@ -204,6 +203,10 @@ Seeded on startup for local development only — change these passwords:
   and how to reproduce the local AI setup (Basalt / Pi / Qwen4)
 - [`Backend/BACKEND_STARTUP.md`](Backend/BACKEND_STARTUP.md) — running the
   backend with Docker or locally
+- [`Backend/LEARNINGS.md`](Backend/LEARNINGS.md) — retrospective on
+  quantization, MoE offloading, and Pi auto-compaction
+- [`Backend/PI_COMMANDS.md`](Backend/PI_COMMANDS.md) — the commands used:
+  Pi configuration, inference servers, .NET, Docker
 - [`Backend/AI.txt`](Backend/AI.txt), [`Backend/AI 2.txt`](Backend/AI 2.txt),
   [`Backend/AI prompts.txt`](Backend/AI prompts.txt), and
   [`Backend/AI commands`](Backend/AI commands) — the working notes behind

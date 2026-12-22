@@ -3,21 +3,23 @@ import react from '@vitejs/plugin-react';
 
 // The backend (StudentCrm.Api) has no CORS middleware, so in development
 // we proxy /api/* to the running API instead of calling it cross-origin.
-//   Docker (docker-compose): http://localhost:8090  (default)
-//   Local dotnet run:        http://localhost:5039  (see launchSettings.json)
-// Override with VITE_API_PROXY_TARGET in .env.local, e.g. http://localhost:5039
-// Note: Vite does not load .env* into process.env for config files, so
-// loadEnv() is required for .env.local to take effect.
+//   Docker (root docker-compose): http://api:8090  (set via container env)
+//   Local dotnet run:             http://localhost:5039 (see launchSettings.json)
+//   Default (host port):          http://localhost:8090
+// Override with VITE_API_PROXY_TARGET in .env.local, e.g. http://localhost:5039.
+// process.env takes precedence over loadEnv() so the Docker container env
+// wins over a stale .env.local pointing at localhost.
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const proxyTarget =
-    env.VITE_API_PROXY_TARGET ||
     process.env.VITE_API_PROXY_TARGET ||
+    env.VITE_API_PROXY_TARGET ||
     'http://localhost:8090';
 
   return {
     plugins: [react()],
     server: {
+      host: true,
       port: 5173,
       proxy: {
         '/api': {

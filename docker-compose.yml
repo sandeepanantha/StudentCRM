@@ -1,0 +1,92 @@
+# StudentCRM — full stack in one command:
+#
+#   cp .env.example .env   # optional: set JWT_SECRET
+#   docker compose up --build
+#
+#   Frontend: http://localhost:5173
+#   API:      http://localhost:8090  (Swagger: /swagger)
+#   Postgres: localhost:5432
+#
+# The frontend (Vite dev server) proxies /api to the `api` service over the
+# internal Docker network (http://api:8090), so no CORS / host port needed.
+# Stop with: docker compose down   (-v to also drop db_data)
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: studentcrm
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d studentcrm"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # One-shot service: creates the EF Core schema (if missing) and loads
+  # test/seed data. The script is idempotent, so re-running is safe.
+  # Note: the API uses EF Core (EnsureCreated) with PascalCase tables;
+  # the legacy Liquibase changelog is not part of this flow.
+  db-seed:
+    image: postgres:17-alpine
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: postgres
+    volumes:
+      - ./Backend/StudentCrm.Infrastructure/Database/seed:/seed:ro
+    command: >
+      psql -h db -U postgres -d studentcrm
+      -v ON_ERROR_STOP=1
+      -f /seed/seed.sql
+    restart: "no"
+
+  api:
+    build:
+      context: ./Backend
+      dockerfile: Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+      db-seed:
+        condition: service_completed_successfully
+    ports:
+      - "8090:8090"
+    environment:
+      - ConnectionStrings__DefaultConnection=host=db;port=5432;database=studentcrm;username=postgres;password=postgres;
+      # The container defaults to Production, so appsettings.Development.json
+      # (which contains Jwt:Secret) is not loaded. Pass the secret explicitly
+      # via Jwt__Secret (override with JWT_SECRET in .env / shell). The
+      # dev-only default below matches appsettings.Development.json and
+      # must never be used outside local development.
+      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Development}
+      - Jwt__Secret=${JWT_SECRET:-dev-only-jwt-secret-change-me-please-32+}
+
+  frontend:
+    build:
+      context: ./FrontEnd
+      dockerfile: Dockerfile
+    depends_on:
+      - api
+    ports:
+      - "${FRONTEND_PORT:-5173}:5173"
+    # Proxy /api to the API over the internal Docker network. This takes
+    # precedence over FrontEnd/.env.local (see vite.config.ts), so a
+    # localhost:8090 value in .env.local does not break Docker.
+    environment:
+      - VITE_API_PROXY_TARGET=http://api:8090
+    volumes:
+      # Live source for HMR; keep the container's node_modules (installed
+      # from the image) instead of the host's.
+      - ./FrontEnd:/app
+      - /app/node_modules
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+
+volumes:
+  db_data:
