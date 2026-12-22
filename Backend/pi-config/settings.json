@@ -1,0 +1,13 @@
+{
+  "lastChangelogVersion": "1.11.0",
+  "packages": [
+    "npm:@ollama/pi",
+    "npm:pi-ollama",
+    "npm:opencode-codebase-index",
+    "npm:pi-codebase-router"
+  ],
+  "hideThinkingBlock": false,
+  "extensionChangelogVersions": {
+    "{\"source\":\"npm:pi-codebase-router\",\"scope\":\"user\"}": "0.4.0"
+  }
+}

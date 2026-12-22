@@ -1,0 +1,26 @@
+﻿{
+  "$schema": "https://pi.dev",
+  "providers": {
+    "basalt": {
+      "baseUrl": "http://localhost:8080/v1",
+      "api": "openai-completions",
+      "apiKey": "basalt-local",
+      "compat": {
+        "supportsStore": false,
+        "supportsDeveloperRole": false,
+        "supportsReasoningEffort": false
+      },
+      "models": [
+        {
+          "id": "qwen4",
+          "name": "Qwen4 35B-A3B (Local Basalt)",
+          "reasoning": true,
+          "input": ["text"],
+          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 },
+          "contextWindow": 65536,
+          "maxTokens": 32768
+        }
+      ]
+    }
+  }
+}

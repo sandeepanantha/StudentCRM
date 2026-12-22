@@ -1,6 +1,6 @@
 # Student CRM Backend
 
-> **How this project was built:** This repository was created end-to-end with local AI models — **Basalt** (a performance-focused CUDA 13 fork of Strata inference engine) running **Qwen4-35B-A3B** on an NVIDIA Blackwell RTX 5070 (12 GB VRAM + 32 GB system RAM), driven through the **Pi (pi.dev) coding agent harness**. The instructions below document the exact setup and workflow so you can reproduce it.
+> **How this project was built:** This repository was created end-to-end with local AI models — **Basalt** (a performance-focused CUDA 13 fork of Strata inference engine) on an NVIDIA Blackwell RTX 5070 (12 GB VRAM + 32 GB system RAM), driven through the **Pi (pi.dev) coding agent harness**. The current model is **Muse-Glimmer-1.5-30B-STQ-2.00bpw-Attn2.50** (Basalt `museglimmer` pack, DFlash 2 drafter); the earlier build used **Qwen4-35B-A3B**. The instructions below document the exact setup and workflow so you can reproduce it.
 
 This is a .NET 10 backend application for a Student CRM system with the following features:
 
@@ -149,7 +149,23 @@ This section explains how the codebase was generated using local models. Inferen
 
 ### 1. Start the Basalt server (recommended)
 
-Basalt is a performance-focused fork of Strata rebuilt for NVIDIA Blackwell GPUs (RTX 50-series) running CUDA 13. From `C:\Tools\basalt`:
+Basalt is a performance-focused fork of Strata rebuilt for NVIDIA Blackwell GPUs (RTX 50-series) running CUDA 13.
+
+**Current: Muse Glimmer 1.5** (from `C:\Tools\basalt-main`, direct `serve` — no config file):
+
+```powershell
+# From C:\Tools\basalt-main
+.\bin\basalt.exe serve .\models\Muse-Glimmer-1.5-30B-STQ-2.00bpw-Attn2.50.basalt --gpu 0 --kv nvfp4 --max-running 1 --max-context 40960 --fit-max-tokens --spec 16 --vision off --vram-reserve-mib 128
+```
+
+This launches a Python `serve.server` wrapper around the engine (`basalt.exe --serve --grammar on`). Verified live: `GET http://localhost:8080/v1/status` reports `model: Muse-Glimmer-1.5-30B-STQ-2.00bpw-Attn2.50`, `loaded: true`, `context: 40960`, `kv: nvfp4`, `slots: 1`. Notes:
+
+- `--spec 16` enables the DFlash 2 drafter (default for this pack; `--spec 0` decodes plainly).
+- `--kv nvfp4` stores the 13 global layers' KV cells as Meta publishes them (144 bytes/position/layer); the docs' precision measurements use `--kv int8` (mean KLD 0.0493, top-1 93.09% vs `--kv nvfp4` 0.0538 / 92.74%), so `int8` is the higher-precision option if you switch it.
+- `--max-context 40960` fits the 12 GB card; the pack itself supports up to 1,048,576 positions.
+- The pack is 11 GB (`Muse-Glimmer-1.5-30B-STQ-2.00bpw-Attn2.50.basalt`, `C:\Tools\basalt-main\models\`). The upstream NVFP4 pack is `Muse-Glimmer-1.5-30B-NVFP4.basalt` (17.98 GiB, https://huggingface.co/jesdga/Muse-Glimmer-1.5-Basalt); build it with `tools/convert/convert.py --checkpoint DIR --drafter DIR` from Meta's NVFP4 release + `assistant` checkpoint.
+
+**Earlier: Qwen4-35B-A3B** (from `C:\Tools\basalt`, via `basalt_config.json`):
 
 ```powershell
 # Download the model (one time)
@@ -161,6 +177,8 @@ uv tool run --from huggingface-hub hf download jesdga/Qwen4-35B-A3B-Basalt Qwen4
 # Optional: with thinking/reasoning support
 .\bin\basalt.exe serve --config basalt_config.json --reasoning-budget-tokens 4096
 ```
+
+The Qwen4 `basalt_config.json` uses `kv: int8`, `max-context: 65536`, `max-running: 1`, `reasoning-effort: medium`, `reasoning-budget-tokens: 4096`, port 8080.
 
 Verify GPU availability with `nvidia-smi`.
 
@@ -182,8 +200,16 @@ code ~/.pi/agent/settings.json
 Then start Pi:
 
 ```powershell
+# Current (Glimmer — see §1)
+pi --provider basalt --model Muse-Glimmer-1.5-30B-STQ-2.00bpw-Attn2.50
+
+# Earlier (Qwen4)
 pi --provider basalt --model qwen4
 ```
+
+The live Pi session also sets `PI_MODEL=Muse-Glimmer-1.5-30B-STQ-2.00bpw-Attn2.50`, `PI_PROVIDER=basalt`, `PI_REASONING_LEVEL=low` as environment overrides — these override the config files. Note: the `pi-config/` snapshot still only defines `qwen4` (context 65536 / maxTokens 32768); to register Glimmer in `~/.pi/agent/models.json`, add a model entry with `id: Muse-Glimmer-1.5-30B-STQ-2.00bpw-Attn2.50`, `contextWindow: 40960` (matching `--max-context 40960`), and `reasoning: true` under the existing `basalt` provider.
+
+Snapshots of the live `~/.pi/agent/models.json` and `~/.pi/agent/settings.json` used for this build are kept in [`pi-config/`](./pi-config/) — see [`PI_COMMANDS.md`](./PI_COMMANDS.md) for how to restore them on another machine and for the full list of commands used.
 
 ### 3. Alternative: llama.cpp server (Qwen3-Coder 30B-A3B)
 
@@ -262,6 +288,7 @@ pi --model llama-cpp/Qwen3-Coder-30B-A3B-Instruct
 - Codebase indexing: `/cbstatus` (verify readiness), `/cbindex` (build index), `/cbrouter enforce` (prioritize index over broad file reads).
 - Session hygiene: `/compact` and `/clear` between steps; Ctrl+O toggles tool output, Ctrl+T toggles thinking blocks.
 - Tune `contextWindow` / `maxTokens` in `models.json` to match the server (e.g. `contextWindow: 65536` matches `-c 65536` on llama-server).
+- Pi config snapshots live in [`pi-config/`](./pi-config/) (`models.json`, `settings.json`); all commands used in this build are collected in [`PI_COMMANDS.md`](./PI_COMMANDS.md).
 
 ### 5. Troubleshooting truncated responses
 
