@@ -1,0 +1,19 @@
+{
+  "$schema": "https://pi.dev",
+  "packages": ["npm:pi-open-agents"],
+  "defaultAgent": "orchestrator",
+  "defaultProvider": "basalt",
+  "defaultModel": "Muse-Glimmer-1.5-30B-STQ-2.00bpw-Attn2.50",
+  "defaultThinkingLevel": "low",
+  "compaction": {
+    "enabled": true,
+    "reserveTokens": 16384,
+    "keepRecentTokens": 20000,
+    "modelOverrides": {
+      "basalt/Muse-Glimmer-1.5-30B-STQ-2.00bpw-Attn2.50": {
+        "reserveTokens": 24000,
+        "keepRecentTokens": 4000
+      }
+    }
+  }
+}

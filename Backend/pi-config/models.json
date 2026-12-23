@@ -21,6 +21,20 @@
           "maxTokens": 32768
         }
       ]
+    },
+    "llama-sidecar": {
+      "baseUrl": "http://localhost:8082/v1",
+      "api": "openai-completions",
+      "apiKey": "not-needed",
+      "models": [
+        {
+          "id": "local-subagent",
+          "name": "Qwen3-4B-Instruct-2507 UD-Q4_K_XL (llama-server :8082)",
+          "reasoning": false,
+          "contextWindow": 16384,
+          "maxTokens": 8192
+        }
+      ]
     }
   }
 }

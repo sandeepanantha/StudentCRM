@@ -1,0 +1,17 @@
+{
+  "$schema": "https://pi.dev/schemas/mcp.schema.json",
+  "mcpServers": {
+    "serena": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "git+https://github.com/oraios/serena@main",
+        "serena",
+        "start-mcp-server",
+        "--context",
+        "agent"
+      ],
+      "description": "Semantic code navigation and symbol search for TypeScript, C# and other languages."
+    }
+  }
+}

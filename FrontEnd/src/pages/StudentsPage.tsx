@@ -1,88 +1,56 @@
-import React, { useEffect, useState } from 'react';
-import { Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, FormControlLabel, Grid, Switch, TextField, Typography } from '@mui/material';
+import { useState } from 'react';
+import { Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, Grid, Typography } from '@mui/material';
 import { DataGrid, type GridColDef } from '@mui/x-data-grid';
-import { attendanceApi, gradeApi, studentApi } from '../api/endpoints';
 import type { CreateStudentRequest, StudentResponse, UpdateStudentRequest } from '../api/types';
-import { ConfirmDialog, ErrorBanner, Loading, formErrorMessage } from '../components/ui';
+import { ConfirmDialog, ErrorBanner, Loading } from '../components/ui';
+import { StudentFormDialog, type StudentFormState } from '../components/features/students/StudentFormDialog';
+import { useStudents, type StudentDetail } from '../hooks/useStudents';
 import { GRADE_LEVELS } from '../utils/constants';
-import { formatDate, fullName, isValidEmail, toDateInput } from '../utils/format';
-
-type FormState = { firstName: string; lastName: string; email: string; enrollmentDate: string; isActive: boolean };
-
-const emptyForm: FormState = { firstName: '', lastName: '', email: '', enrollmentDate: '', isActive: true };
+import { formatDate, fullName } from '../utils/format';
 
 export default function StudentsPage() {
-  const [rows, setRows] = useState<StudentResponse[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { rows, loading, error, saving, create, update, remove, promote, loadDetail } = useStudents();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<StudentResponse | null>(null);
-  const [form, setForm] = useState<FormState>(emptyForm);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<StudentResponse | null>(null);
   const [promoteTarget, setPromoteTarget] = useState<StudentResponse | null>(null);
   const [promoteGrade, setPromoteGrade] = useState<number>(1);
-  const [detail, setDetail] = useState<{ student: StudentResponse; grades: unknown[]; attendance: unknown[] } | null>(null);
+  const [detail, setDetail] = useState<StudentDetail | null>(null);
 
-  const load = async () => {
-    try { setRows(await studentApi.list()); setLoading(false); }
-    catch (err) { setError(formErrorMessage(err)); setLoading(false); }
-  };
-  useEffect(() => { load(); }, []);
+  const openCreate = () => { setEditing(null); setDialogOpen(true); };
+  const openEdit = (s: StudentResponse) => { setEditing(s); setDialogOpen(true); };
 
-  const openCreate = () => { setEditing(null); setForm({ ...emptyForm, enrollmentDate: toDateInput(new Date().toISOString()) }); setFormError(null); setDialogOpen(true); };
-  const openEdit = (s: StudentResponse) => {
-    setEditing(s);
-    setForm({ firstName: s.firstName, lastName: s.lastName, email: s.email, enrollmentDate: toDateInput(s.enrollmentDate), isActive: s.isActive });
-    setFormError(null); setDialogOpen(true);
-  };
-
-  async function handleSave(e: React.FormEvent) {
-    e.preventDefault();
-    if (!form.firstName.trim() || !form.lastName.trim()) { setFormError('First and last name are required.'); return; }
-    if (!isValidEmail(form.email)) { setFormError('Enter a valid email address.'); return; }
-    if (!form.enrollmentDate) { setFormError('Enrollment date is required.'); return; }
-    setSaving(true); setFormError(null);
-    try {
-      const payload: CreateStudentRequest = {
-        firstName: form.firstName.trim(), lastName: form.lastName.trim(), email: form.email.trim(),
-        enrollmentDate: new Date(form.enrollmentDate).toISOString(), isActive: form.isActive,
-      };
-      if (editing) {
-        const update: UpdateStudentRequest = { ...payload };
-        await studentApi.update(editing.id, update);
-      } else {
-        await studentApi.create(payload);
-      }
-      setDialogOpen(false);
-      await load();
-    } catch (err) { setFormError(formErrorMessage(err)); }
-    finally { setSaving(false); }
+  async function handleSave(form: StudentFormState) {
+    const payload: CreateStudentRequest = {
+      firstName: form.firstName.trim(),
+      lastName: form.lastName.trim(),
+      email: form.email.trim(),
+      enrollmentDate: new Date(form.enrollmentDate).toISOString(),
+      isActive: form.isActive,
+    };
+    if (editing) {
+      await update(editing.id, payload as UpdateStudentRequest);
+    } else {
+      await create(payload);
+    }
+    setDialogOpen(false);
   }
 
   async function handleDelete() {
     if (!deleteTarget) return;
-    try { await studentApi.remove(deleteTarget.id); await load(); }
-    catch (err) { setError(formErrorMessage(err)); }
+    await remove(deleteTarget.id);
     setDeleteTarget(null);
   }
 
   async function handlePromote() {
     if (!promoteTarget) return;
-    try {
-      const msg = await studentApi.promote({ studentId: promoteTarget.id, gradeLevelId: promoteGrade });
-      setError(msg);
-      await load();
-    } catch (err) { setError(formErrorMessage(err)); }
+    await promote({ studentId: promoteTarget.id, gradeLevelId: promoteGrade });
     setPromoteTarget(null);
   }
 
   async function openDetail(s: StudentResponse) {
-    try {
-      const [grades, attendance] = await Promise.all([gradeApi.byStudent(s.id), attendanceApi.byStudent(s.id)]);
-      setDetail({ student: s, grades, attendance });
-    } catch (err) { setError(formErrorMessage(err)); }
+    const result = await loadDetail(s);
+    if (result) setDetail(result);
   }
 
   const columns: GridColDef<StudentResponse>[] = [
@@ -95,7 +63,7 @@ export default function StudentsPage() {
       renderCell: (params) => (
         <>
           <Button size="small" onClick={() => openEdit(params.row)}>Edit</Button>
-          <Button size="small" onClick={() => openDetail(params.row)}>View</Button>
+          <Button size="small" onClick={() => void openDetail(params.row)}>View</Button>
           <Button size="small" onClick={() => { setPromoteTarget(params.row); setPromoteGrade(1); }}>Promote</Button>
           <Button size="small" color="error" onClick={() => setDeleteTarget(params.row)}>Delete</Button>
         </>
@@ -115,25 +83,7 @@ export default function StudentsPage() {
       </Grid>
       <DataGrid rows={rows} columns={columns} getRowId={(r) => r.id} initialState={{ pagination: { paginationModel: { pageSize: 10, page: 0 } } }} disableRowSelectionOnClick />
 
-      <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>{editing ? 'Edit student' : 'Create student'}</DialogTitle>
-        <DialogContent>
-          {formError && <ErrorBanner message={formError} />}
-          <Grid container spacing={2} component="form" onSubmit={handleSave} sx={{ mt: 1 }}>
-            <Grid item xs={6}><TextField label="First name" fullWidth required value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} /></Grid>
-            <Grid item xs={6}><TextField label="Last name" fullWidth required value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} /></Grid>
-            <Grid item xs={12}><TextField label="Email" type="email" fullWidth required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Grid>
-            <Grid item xs={12}><TextField label="Enrollment date" type="date" fullWidth required value={form.enrollmentDate} onChange={(e) => setForm({ ...form, enrollmentDate: e.target.value })} /></Grid>
-            <Grid item xs={12}><FormControlLabel control={<Switch checked={form.isActive} onChange={(e) => setForm({ ...form, isActive: e.currentTarget.checked })} />} label="Active" /></Grid>
-            <Grid item xs={12}>
-              <DialogActions>
-                <Button onClick={() => setDialogOpen(false)}>Cancel</Button>
-                <Button type="submit" variant="contained" disabled={saving}>{editing ? 'Save' : 'Create'}</Button>
-              </DialogActions>
-            </Grid>
-          </Grid>
-        </DialogContent>
-      </Dialog>
+      <StudentFormDialog open={dialogOpen} editing={editing} onClose={() => setDialogOpen(false)} onSave={handleSave} saving={saving} error={error} />
 
       <Dialog open={!!promoteTarget} onClose={() => setPromoteTarget(null)} maxWidth="sm" fullWidth>
         <DialogTitle>Promote {promoteTarget ? fullName(promoteTarget.firstName, promoteTarget.lastName) : ''}</DialogTitle>
@@ -147,7 +97,7 @@ export default function StudentsPage() {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setPromoteTarget(null)}>Cancel</Button>
-          <Button variant="contained" onClick={handlePromote}>Promote</Button>
+          <Button variant="contained" onClick={() => void handlePromote()}>Promote</Button>
         </DialogActions>
       </Dialog>
 
@@ -165,7 +115,7 @@ export default function StudentsPage() {
         <DialogActions><Button onClick={() => setDetail(null)}>Close</Button></DialogActions>
       </Dialog>
 
-      <ConfirmDialog open={!!deleteTarget} title="Delete student?" message={`Delete ${deleteTarget ? fullName(deleteTarget.firstName, deleteTarget.lastName) : ''}? This cannot be undone.`} onConfirm={handleDelete} onClose={() => setDeleteTarget(null)} />
+      <ConfirmDialog open={!!deleteTarget} title="Delete student?" message={`Delete ${deleteTarget ? fullName(deleteTarget.firstName, deleteTarget.lastName) : ''}? This cannot be undone.`} onConfirm={() => void handleDelete()} onClose={() => setDeleteTarget(null)} />
     </>
   );
 }

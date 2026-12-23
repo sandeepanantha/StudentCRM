@@ -1,14 +1,25 @@
+# Subagent llama.cpp server — Qwen3-4B-Instruct-2507 UD-Q4_K_XL (dense 4B, ~2.5 GB)
+# Replaces the Qwen3-Coder 30B-A3B Q4_K_M MoE launch (18 GB + expert
+# offload into system RAM). Dense model: no --cpu-moe / --n-cpu-moe.
+# Port 8082 + alias local-subagent match .pi/models.json (llama-sidecar)
+# and .pi/agents/{scout,worker}.md (model: llama-sidecar/local-subagent).
+
 .\llama-server.exe `
-  -hf unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF:Q4_K_M `
+  -hf unsloth/Qwen3-4B-Instruct-2507-GGUF:UD-Q4_K_XL `
+  --alias local-subagent `
   -ngl 999 `
-  --n-cpu-moe 28 `
-  -c 32768 `
+  -c 16384 `
   -n -1 `
   -np 1 `
   -fa on `
-  -ctk q8_0 -ctv q8_0 `
+  --cache-type-k q8_0 --cache-type-v q8_0 `
   --jinja `
   --host 127.0.0.1 `
-  --port 8081
+  --port 8082
 
-  pi --model llama-cpp/Qwen3-Coder-30B-A3B-Instruct
+# pi invocation for the subagent model:
+#   pi --provider llama-sidecar --model local-subagent
+
+# Fallback if the :Q4_K_XL tag fails (explicit file):
+#   uv tool run --from huggingface-hub hf download unsloth/Qwen3-4B-Instruct-2507-GGUF Qwen3-4B-Instruct-2507-UD-Q4_K_XL.gguf --local-dir models
+#   then replace -hf ... with: --model .\models\Qwen3-4B-Instruct-2507-UD-Q4_K_XL.gguf
