@@ -333,3 +333,37 @@ SELECT 'alice.johnson', 'alice.johnson@student.test', 'Alice', 'Johnson',
        'PBKDF2-SHA256:100000:UG6oE6sIFFA6BJAdwJWrxd99zG5VJp2i8kVnh6/Xv70=:9nW3GFL70jReFJwVxh2yEfpF57s9GqnnC8x5dqKCs1U=',
        2, true, now()
 WHERE NOT EXISTS (SELECT 1 FROM "Users" WHERE "Username" = 'alice.johnson');
+
+-- ---------------------------------------------------------------------------
+-- Multi-tenancy: backfill existing rows to tenant-a, then seed tenant-b.
+-- ---------------------------------------------------------------------------
+UPDATE "Students" SET "TenantId" = 'tenant-a' WHERE "TenantId" IS NULL OR "TenantId" = '';
+UPDATE "Instructors" SET "TenantId" = 'tenant-a' WHERE "TenantId" IS NULL OR "TenantId" = '';
+UPDATE "ClassSections" SET "TenantId" = 'tenant-a' WHERE "TenantId" IS NULL OR "TenantId" = '';
+UPDATE "Enrollments" SET "TenantId" = 'tenant-a' WHERE "TenantId" IS NULL OR "TenantId" = '';
+UPDATE "AttendanceRecords" SET "TenantId" = 'tenant-a' WHERE "TenantId" IS NULL OR "TenantId" = '';
+UPDATE "GradeEntries" SET "TenantId" = 'tenant-a' WHERE "TenantId" IS NULL OR "TenantId" = '';
+UPDATE "Users" SET "TenantId" = 'tenant-a' WHERE "TenantId" IS NULL OR "TenantId" = '';
+
+INSERT INTO "Instructors" ("TenantId", "FirstName", "LastName", "Email", "PhoneNumber", "Department")
+SELECT 'tenant-b', 'Priya', 'Sharma', 'priya.sharma@tenant-b.test', '+1-555-0201', 'Mathematics'
+WHERE NOT EXISTS (SELECT 1 FROM "Instructors" WHERE "Email" = 'priya.sharma@tenant-b.test');
+
+INSERT INTO "Students" ("TenantId", "Id", "FirstName", "LastName", "Email", "EnrollmentDate", "IsActive", "GradeLevelId", "IsGraduated")
+SELECT 'tenant-b', 'b2222222-2222-4222-8222-222222222201', 'Zoe', 'Kane', 'zoe.kane@tenant-b.test', now(), true,
+       (SELECT "Id" FROM "GradeLevels" WHERE "Name" = 'Grade 9'), false
+WHERE NOT EXISTS (SELECT 1 FROM "Students" WHERE "Email" = 'zoe.kane@tenant-b.test');
+
+INSERT INTO "ClassSections" ("TenantId", "Name", "Description", "AcademicYearId", "GradeLevelId", "InstructorId", "StartDate", "EndDate", "Status", "IsActive", "MaxCapacity")
+SELECT 'tenant-b', 'Algebra I - Tenant B', 'Tenant B algebra section',
+       (SELECT "Id" FROM "AcademicYears" WHERE "Name" = '2025-2026'),
+       (SELECT "Id" FROM "GradeLevels" WHERE "Name" = 'Grade 9'),
+       (SELECT "Id" FROM "Instructors" WHERE "Email" = 'priya.sharma@tenant-b.test'),
+       DATE '2025-09-01', DATE '2026-06-15', 0, true, 30
+WHERE NOT EXISTS (SELECT 1 FROM "ClassSections" WHERE "Name" = 'Algebra I - Tenant B');
+
+INSERT INTO "Enrollments" ("TenantId", "StudentId", "ClassSectionId", "EnrollmentDate", "IsActive")
+SELECT 'tenant-b', s."Id", c."Id", DATE '2025-09-04', true
+FROM "Students" s, "ClassSections" c
+WHERE s."Email" = 'zoe.kane@tenant-b.test' AND c."Name" = 'Algebra I - Tenant B'
+  AND NOT EXISTS (SELECT 1 FROM "Enrollments" e WHERE e."StudentId" = s."Id" AND e."ClassSectionId" = c."Id");

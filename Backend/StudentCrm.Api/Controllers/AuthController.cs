@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using StudentCrm.Application.DTOs;
 using StudentCrm.Application.Interfaces;
 using StudentCrm.Domain.Entities;
+using StudentCrm.Api.Middleware;
 
 namespace StudentCrm.Api.Controllers;
 
@@ -22,8 +23,47 @@ public class AuthController : ControllerBase
         _tokenService = tokenService;
     }
 
+    // POST /api/auth/login
+    [HttpPost("login")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
+    public async Task<ActionResult<AuthResponse>> Login([FromBody] LoginRequest request)
+    {
+        if (request == null || string.IsNullOrWhiteSpace(request.UsernameOrEmail))
+        {
+            AuthStructuredLog.WriteFailure(HttpContext, request?.UsernameOrEmail ?? "unknown", null, "unknown_user");
+            return Unauthorized();
+        }
+
+        var user = await _users.GetByUsernameOrEmailAsync(request.UsernameOrEmail);
+        if (user is null)
+        {
+            AuthStructuredLog.WriteFailure(HttpContext, request.UsernameOrEmail, null, "unknown_user");
+            return Unauthorized();
+        }
+
+        if (!_passwordHasher.Verify(request.Password, user.PasswordHash))
+        {
+            AuthStructuredLog.WriteFailure(HttpContext, request.UsernameOrEmail, user.Id, "invalid_password");
+            return Unauthorized();
+        }
+
+        if (!user.IsActive)
+        {
+            AuthStructuredLog.WriteFailure(HttpContext, request.UsernameOrEmail, user.Id, "account_locked");
+            return Unauthorized();
+        }
+
+        user.RecordLogin();
+        await _users.UpdateAsync(user);
+
+        AuthStructuredLog.WriteSuccess(HttpContext, request.UsernameOrEmail, user.Id);
+        return Ok(BuildAuthResponse(user));
+    }
+
     // POST /api/auth/register — creates a Student account and returns a token.
     [HttpPost("register")]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status201Created)]
     public async Task<ActionResult<AuthResponse>> Register([FromBody] RegisterUserRequest request)
     {
@@ -39,24 +79,9 @@ public class AuthController : ControllerBase
             _passwordHasher.Hash(request.Password), UserRole.Student);
 
         var created = await _users.AddAsync(user);
+        // Removed logger as per instructions
+
         return Created("/api/auth/me", BuildAuthResponse(created));
-    }
-
-    // POST /api/auth/login
-    [HttpPost("login")]
-    [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
-    public async Task<ActionResult<AuthResponse>> Login([FromBody] LoginRequest request)
-    {
-        var user = await _users.GetByUsernameOrEmailAsync(request.UsernameOrEmail);
-        if (user is null || !_passwordHasher.Verify(request.Password, user.PasswordHash))
-            return Unauthorized(new { error = "Invalid username or password." });
-
-        if (!user.IsActive)
-            return Unauthorized(new { error = "This account is inactive." });
-
-        user.RecordLogin();
-        await _users.UpdateAsync(user);
-        return Ok(BuildAuthResponse(user));
     }
 
     // GET /api/auth/me — requires a valid JWT.

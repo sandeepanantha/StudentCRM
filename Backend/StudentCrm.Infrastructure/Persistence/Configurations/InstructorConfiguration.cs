@@ -33,7 +33,6 @@ public class InstructorConfiguration : IEntityTypeConfiguration<Instructor>
         builder.Property(i => i.Department)
             .HasMaxLength(100);
 
-        builder.HasIndex(i => i.Email)
-            .IsUnique();
+        // Per-tenant unique (TenantId, Email) index is defined in AppDbContext.OnModelCreating.
     }
 }

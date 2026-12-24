@@ -21,7 +21,7 @@ public class InstructorRepository : IInstructorRepository
 
     public async Task<Instructor?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
-        return await _context.Instructors.FindAsync(new object[] { id }, cancellationToken);
+        return await _context.Instructors.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
     }
 
     public async Task<Instructor> AddAsync(Instructor instructor, CancellationToken cancellationToken = default)
@@ -40,7 +40,7 @@ public class InstructorRepository : IInstructorRepository
 
     public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
-        var instructor = await _context.Instructors.FindAsync(new object[] { id }, cancellationToken);
+        var instructor = await _context.Instructors.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
         if (instructor is null)
             return false;
 

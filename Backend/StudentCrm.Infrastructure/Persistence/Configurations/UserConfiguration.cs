@@ -35,10 +35,6 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.Role)
             .IsRequired();
 
-        builder.HasIndex(u => u.Username)
-            .IsUnique();
-
-        builder.HasIndex(u => u.Email)
-            .IsUnique();
+        // Per-tenant unique (TenantId, Username)/(TenantId, Email) indexes are defined in AppDbContext.OnModelCreating.
     }
 }

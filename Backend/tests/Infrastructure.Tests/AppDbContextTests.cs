@@ -25,16 +25,16 @@ public class AppDbContextTests
     }
 
     [TestMethod]
-    public void Student_Email_HasUniqueIndex()
+    public void Student_TenantId_Email_HasUniqueCompositeIndex()
     {
         using var db = new InfrastructureTestDb();
         var student = db.Context.Model.FindEntityType(typeof(Student))!;
 
         var emailIndex = student.GetIndexes()
-            .SingleOrDefault(i => i.Properties.Single().Name == "Email");
+            .SingleOrDefault(i => i.Properties.Select(p => p.Name).SequenceEqual(new[] { "TenantId", "Email" }));
 
-        Assert.IsNotNull(emailIndex, "Student should have an index on Email.");
-        Assert.IsTrue(emailIndex!.IsUnique, "The Email index should be unique.");
+        Assert.IsNotNull(emailIndex, "Student should have a composite index on (TenantId, Email).");
+        Assert.IsTrue(emailIndex!.IsUnique, "The (TenantId, Email) index should be unique.");
     }
 
     [TestMethod]

@@ -6,8 +6,9 @@ namespace StudentCrm.Domain.Entities;
 /// <summary>
 /// Represents an attendance record for a student in a specific class session.
 /// </summary>
-public class AttendanceRecord
+public class AttendanceRecord : IMustHaveTenant
 {
+    public string TenantId { get; set; } = string.Empty;
     public int Id { get; private set; }
     
     [Required]

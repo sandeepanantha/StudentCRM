@@ -1,0 +1,55 @@
+name: PR Decomposition Assistant
+
+# Inspects a breaking database migration, generates three stacked branches
+# (Expand -> Migrate -> Contract) and opens three draft PRs.
+# Dry-run by default: writes plan artifacts only. Set apply=true to push
+# branches and open draft PRs. Never run this on a schedule.
+
+on:
+  workflow_dispatch:
+    inputs:
+      migration_path:
+        description: "Liquibase changelog (.xml) or raw migration (.sql)"
+        required: false
+        default: Backend/StudentCrm.Infrastructure/Database/changelog.xml
+      base_branch:
+        description: "Branch the expand stage stacks on"
+        required: false
+        default: main
+      slug:
+        description: "Branch slug override (single change only)"
+        required: false
+      apply:
+        description: "Push branches and open draft PRs (default: dry-run only)"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  decompose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run PR decomposition
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ARGS="--migration ${{ inputs.migration_path }} --base-branch ${{ inputs.base_branch }} --repo ${{ github.repository }} --output-dir pr-decomposition-output"
+          if [ -n "${{ inputs.slug }}" ]; then ARGS="$ARGS --slug ${{ inputs.slug }}"; fi
+          if [ "${{ inputs.apply }}" = "true" ]; then ARGS="$ARGS --apply"; else ARGS="$ARGS --dry-run"; fi
+          PYTHONPATH=tools/pr-decomposition python -m pr_decomposition.cli $ARGS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pr-decomposition-plan
+          path: pr-decomposition-output/
+          if-no-files-found: ignore

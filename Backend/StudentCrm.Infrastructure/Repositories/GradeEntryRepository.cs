@@ -21,7 +21,7 @@ public class GradeEntryRepository : IGradeEntryRepository
 
     public async Task<GradeEntry?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
-        return await _context.GradeEntries.FindAsync(new object[] { id }, cancellationToken);
+        return await _context.GradeEntries.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
     }
 
     public async Task<GradeEntry> AddAsync(GradeEntry gradeEntry, CancellationToken cancellationToken = default)
@@ -48,7 +48,7 @@ public class GradeEntryRepository : IGradeEntryRepository
 
     public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
-        var gradeEntry = await _context.GradeEntries.FindAsync(new object[] { id }, cancellationToken);
+        var gradeEntry = await _context.GradeEntries.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
         if (gradeEntry is null)
             return false;
 

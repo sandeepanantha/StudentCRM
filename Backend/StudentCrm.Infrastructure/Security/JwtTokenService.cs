@@ -27,13 +27,17 @@ public class JwtTokenService : ITokenService
     public string CreateAccessToken(User user, out DateTime expiresAt)
     {
         expiresAt = DateTime.UtcNow.AddMinutes(_expiresMinutes);
-        var claims = new[]
+        var claims = new List<Claim>
         {
             new Claim("sub", user.Id.ToString()),
             new Claim(ClaimTypes.Name, user.Username),
             new Claim(ClaimTypes.Email, user.Email),
             new Claim(ClaimTypes.Role, user.Role.ToString())
         };
+        if (!string.IsNullOrWhiteSpace(user.TenantId))
+        {
+            claims.Add(new Claim("tenant_id", user.TenantId));
+        }
 
         var descriptor = new SecurityTokenDescriptor
         {

@@ -43,3 +43,6 @@ do grunt exploration or file editing yourself.
   use `worker` only once the target and change are clear.
 - Keep the local Basalt model free for orchestration — delegating to
   local `llama-sidecar` subagents avoids local VRAM contention.
+
+## Fallback: subagents unreliable
+If a scout/worker call returns empty/error or llama :8082 is unreachable, do NOT retry more than once. Switch to orchestrator-solo (powershell -NoProfile -File scripts/switch-orchestrator.ps1 -Mode solo, then restart pi or use /agent) and tell the user. There is no automatic fallback to Basalt — subagents are pinned to llama-sidecar/local-subagent.

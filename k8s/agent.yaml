@@ -1,0 +1,101 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: log-agent-sa
+  namespace: studentcrm
+
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: log-agent-role
+  namespace: studentcrm
+rules:
+- apiGroups: [""]
+  resources: ["pods", "pods/log"]
+  verbs: ["get", "list", "watch"]
+
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: log-agent-role-binding
+  namespace: studentcrm
+subjects:
+- kind: ServiceAccount
+  name: log-agent-sa
+  namespace: studentcrm
+roleRef:
+  kind: Role
+  name: log-agent-role
+  apiGroup: rbac.authorization.k8s.io
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: log-agent-config
+  namespace: studentcrm
+data:
+  LLM_BASE_URL: "https://llm.example.com"
+  LLM_MODEL: "gpt-4"
+  POLL_INTERVAL_SECONDS: "30"
+  COOLDOWN_SECONDS: "10"
+  SMTP_HOST: "smtp.example.com"
+  SMTP_PORT: "587"
+  ALERT_TO_EMAIL: "alerts@studentcrm.com"
+  SES_ENABLED: "true"
+
+apiVersion: v1
+kind: Secret
+metadata:
+  name: log-agent-secrets
+  namespace: studentcrm
+data:
+  LLM_API_KEY: "placeholder"
+  SMTP_USER: "user"
+  SMTP_PASS: "password"
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: log-agent
+  namespace: studentcrm
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: log-agent
+  template:
+    metadata:
+      labels:
+        app: log-agent
+    spec:
+      serviceAccountName: log-agent-sa
+      containers:
+      - name: log-agent
+        image: studentcrm/log-agent:latest
+        envFrom:
+        - configMapRef:
+            name: log-agent-config
+        - secretRef:
+            name: log-agent-secrets
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 10001
+        resources:
+          requests:
+            memory: 256Mi
+            cpu: 250m
+          limits:
+            memory: 512Mi
+            cpu: 500m
+        livenessProbe:
+          exec:
+            command:
+              - python
+              - -c
+              - "import os; print('ok')"
+        readinessProbe:
+          exec:
+            command:
+              - python
+              - -c
+              - "import os; print('ok')"

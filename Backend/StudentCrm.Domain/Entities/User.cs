@@ -7,7 +7,7 @@ namespace StudentCrm.Domain.Entities;
 /// <see cref="PasswordHash"/> must be the output of a password hasher
 /// (e.g. PBKDF2-SHA256) — see Infrastructure/Security/PasswordHasher.
 /// </summary>
-public class User
+public class User : IMustHaveTenant
 {
     public int Id { get; private set; }
 
@@ -33,6 +33,8 @@ public class User
     public DateTime CreatedAt { get; private set; }
 
     public DateTime? LastLoginAt { get; private set; }
+
+    public string TenantId { get; set; } = string.Empty;
 
     private User()
     {

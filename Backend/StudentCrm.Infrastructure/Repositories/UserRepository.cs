@@ -21,7 +21,7 @@ public class UserRepository : IUserRepository
 
     public async Task<User?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
-        return await _context.Users.FindAsync(new object[] { id }, cancellationToken);
+        return await _context.Users.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
     }
 
     public async Task<User?> GetByUsernameOrEmailAsync(string usernameOrEmail, CancellationToken cancellationToken = default)
@@ -62,7 +62,7 @@ public class UserRepository : IUserRepository
 
     public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
-        var user = await _context.Users.FindAsync(new object[] { id }, cancellationToken);
+        var user = await _context.Users.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
         if (user is null)
             return false;
 

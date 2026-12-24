@@ -1,7 +1,8 @@
 namespace StudentCrm.Domain.Entities;
 
-public class Student
+public class Student : IMustHaveTenant
 {
+    public string TenantId { get; set; } = string.Empty;
     public Guid Id { get; set; } = Guid.NewGuid();
     public string FirstName { get; set; } = string.Empty;
     public string LastName { get; set; } = string.Empty;

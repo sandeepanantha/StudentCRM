@@ -3,8 +3,9 @@ using StudentCrm.Domain;
 
 namespace StudentCrm.Domain.Entities;
 
-public class ClassSection
+public class ClassSection : IMustHaveTenant
 {
+    public string TenantId { get; set; } = string.Empty;
     public int Id { get; private set; }
     
     [Required]

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using StudentCrm.Application.DTOs;
 using StudentCrm.Application.Interfaces;
@@ -7,6 +8,7 @@ namespace StudentCrm.Api.Controllers;
 
 [ApiController]
 [Route("api/classes")]
+[Authorize]
 public class ClassesController : ControllerBase
 {
     private readonly IClassSectionRepository _classSectionRepository;

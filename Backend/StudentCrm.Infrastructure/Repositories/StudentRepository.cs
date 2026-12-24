@@ -21,7 +21,7 @@ public class StudentRepository : IStudentRepository
 
     public async Task<Student?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        return await _context.Students.FindAsync(new object[] { id }, cancellationToken);
+        return await _context.Students.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
     }
 
     public async Task<IEnumerable<Student>> GetByIdsAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken = default)
@@ -47,7 +47,7 @@ public class StudentRepository : IStudentRepository
 
     public async Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        var student = await _context.Students.FindAsync(new object[] { id }, cancellationToken);
+        var student = await _context.Students.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
         if (student == null) return false;
         
         _context.Students.Remove(student);
@@ -57,7 +57,7 @@ public class StudentRepository : IStudentRepository
 
     public async Task<Student> PromoteStudentAsync(Guid studentId, int gradeLevelId, CancellationToken cancellationToken = default)
     {
-        var student = await _context.Students.FindAsync(new object[] { studentId }, cancellationToken);
+        var student = await _context.Students.FirstOrDefaultAsync(x => x.Id == studentId, cancellationToken);
         if (student == null) throw new ArgumentException("Student not found", nameof(studentId));
         
         student.PromoteToGradeLevel(gradeLevelId);

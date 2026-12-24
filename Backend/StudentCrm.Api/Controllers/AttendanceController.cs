@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using StudentCrm.Application.DTOs;
 using StudentCrm.Application.Interfaces;
@@ -7,6 +8,7 @@ namespace StudentCrm.Api.Controllers;
 
 [ApiController]
 [Route("api/attendance")]
+[Authorize]
 public class AttendanceController : ControllerBase
 {
     private readonly IAttendanceRepository _attendanceRepository;

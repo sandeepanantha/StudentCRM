@@ -257,4 +257,64 @@
         </createIndex>
     </changeSet>
 
+    <!-- Multi-tenancy: add TenantId to tenant-owned tables, backfill existing rows
+         to the bootstrap tenant, then enforce NOT NULL + per-tenant unique indexes. -->
+    <changeSet id="add-tenant-id" author="developer">
+    <addColumn tableName="students"><column name="tenant_id" type="varchar(100)"/></addColumn>
+    <addColumn tableName="instructors"><column name="tenant_id" type="varchar(100)"/></addColumn>
+    <addColumn tableName="class_sections"><column name="tenant_id" type="varchar(100)"/></addColumn>
+    <addColumn tableName="enrollments"><column name="tenant_id" type="varchar(100)"/></addColumn>
+    <addColumn tableName="attendance_records"><column name="tenant_id" type="varchar(100)"/></addColumn>
+    <addColumn tableName="grade_entries"><column name="tenant_id" type="varchar(100)"/></addColumn>
+    <addColumn tableName="Users"><column name="TenantId" type="varchar(100)"/></addColumn>
+    <sql>UPDATE students SET tenant_id = 'bootstrap' WHERE tenant_id IS NULL OR tenant_id = '';</sql>
+    <sql>UPDATE instructors SET tenant_id = 'bootstrap' WHERE tenant_id IS NULL OR tenant_id = '';</sql>
+    <sql>UPDATE class_sections SET tenant_id = 'bootstrap' WHERE tenant_id IS NULL OR tenant_id = '';</sql>
+    <sql>UPDATE enrollments SET tenant_id = 'bootstrap' WHERE tenant_id IS NULL OR tenant_id = '';</sql>
+    <sql>UPDATE attendance_records SET tenant_id = 'bootstrap' WHERE tenant_id IS NULL OR tenant_id = '';</sql>
+    <sql>UPDATE grade_entries SET tenant_id = 'bootstrap' WHERE tenant_id IS NULL OR tenant_id = '';</sql>
+    <sql>UPDATE "Users" SET "TenantId" = 'bootstrap' WHERE "TenantId" IS NULL OR "TenantId" = '';</sql>
+    <modifyColumn tableName="students" name="tenant_id" existingColumnType="varchar(100)" newColumnType="varchar(100)"><constraints nullable="false"/></modifyColumn>
+    <modifyColumn tableName="instructors" name="tenant_id" existingColumnType="varchar(100)" newColumnType="varchar(100)"><constraints nullable="false"/></modifyColumn>
+    <modifyColumn tableName="class_sections" name="tenant_id" existingColumnType="varchar(100)" newColumnType="varchar(100)"><constraints nullable="false"/></modifyColumn>
+    <modifyColumn tableName="enrollments" name="tenant_id" existingColumnType="varchar(100)" newColumnType="varchar(100)"><constraints nullable="false"/></modifyColumn>
+    <modifyColumn tableName="attendance_records" name="tenant_id" existingColumnType="varchar(100)" newColumnType="varchar(100)"><constraints nullable="false"/></modifyColumn>
+    <modifyColumn tableName="grade_entries" name="tenant_id" existingColumnType="varchar(100)" newColumnType="varchar(100)"><constraints nullable="false"/></modifyColumn>
+    <modifyColumn tableName="Users" name="TenantId" existingColumnType="varchar(100)" newColumnType="varchar(100)"><constraints nullable="false"/></modifyColumn>
+    <dropIndex tableName="students" indexName="idx_student_email"/>
+    <createIndex tableName="students" indexName="uq_students_tenant_email" unique="true"><column name="tenant_id"/><column name="email"/></createIndex>
+    <createIndex tableName="instructors" indexName="uq_instructors_tenant_email" unique="true"><column name="tenant_id"/><column name="email"/></createIndex>
+    <createIndex tableName="Users" indexName="uq_users_tenant_username" unique="true"><column name="TenantId"/><column name="Username"/></createIndex>
+    <createIndex tableName="Users" indexName="uq_users_tenant_email" unique="true"><column name="TenantId"/><column name="Email"/></createIndex>
+</changeSet>
+
+<changeSet id="enable-rls-tenant-isolation" author="developer">
+    <sql>DROP POLICY IF EXISTS tenant_isolation ON students;</sql>
+    <sql>ALTER TABLE students ENABLE ROW LEVEL SECURITY;</sql>
+    <sql>CREATE POLICY tenant_isolation ON students USING (tenant_id = current_setting('app.current_tenant', true)) WITH CHECK (tenant_id = current_setting('app.current_tenant', true));</sql>
+
+    <sql>DROP POLICY IF EXISTS tenant_isolation ON instructors;</sql>
+    <sql>ALTER TABLE instructors ENABLE ROW LEVEL SECURITY;</sql>
+    <sql>CREATE POLICY tenant_isolation ON instructors USING (tenant_id = current_setting('app.current_tenant', true)) WITH CHECK (tenant_id = current_setting('app.current_tenant', true));</sql>
+
+    <sql>DROP POLICY IF EXISTS tenant_isolation ON class_sections;</sql>
+    <sql>ALTER TABLE class_sections ENABLE ROW LEVEL SECURITY;</sql>
+    <sql>CREATE POLICY tenant_isolation ON class_sections USING (tenant_id = current_setting('app.current_tenant', true)) WITH CHECK (tenant_id = current_setting('app.current_tenant', true));</sql>
+
+    <sql>DROP POLICY IF EXISTS tenant_isolation ON enrollments;</sql>
+    <sql>ALTER TABLE enrollments ENABLE ROW LEVEL SECURITY;</sql>
+    <sql>CREATE POLICY tenant_isolation ON enrollments USING (tenant_id = current_setting('app.current_tenant', true)) WITH CHECK (tenant_id = current_setting('app.current_tenant', true));</sql>
+
+    <sql>DROP POLICY IF EXISTS tenant_isolation ON attendance_records;</sql>
+    <sql>ALTER TABLE attendance_records ENABLE ROW LEVEL SECURITY;</sql>
+    <sql>CREATE POLICY tenant_isolation ON attendance_records USING (tenant_id = current_setting('app.current_tenant', true)) WITH CHECK (tenant_id = current_setting('app.current_tenant', true));</sql>
+
+    <sql>DROP POLICY IF EXISTS tenant_isolation ON grade_entries;</sql>
+    <sql>ALTER TABLE grade_entries ENABLE ROW LEVEL SECURITY;</sql>
+    <sql>CREATE POLICY tenant_isolation ON grade_entries USING (tenant_id = current_setting('app.current_tenant', true)) WITH CHECK (tenant_id = current_setting('app.current_tenant', true));</sql>
+
+    <sql>DROP POLICY IF EXISTS tenant_isolation ON "Users";</sql>
+    <sql>ALTER TABLE "Users" ENABLE ROW LEVEL SECURITY;</sql>
+    <sql>CREATE POLICY tenant_isolation ON "Users" USING (TenantId = current_setting('app.current_tenant', true)) WITH CHECK (TenantId = current_setting('app.current_tenant', true));</sql>
+</changeSet>
 </databaseChangeLog>

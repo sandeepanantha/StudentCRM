@@ -1,4 +1,5 @@
 import type { MessageResponse } from './types';
+import { getAuth0AccessToken } from './auth0Api';
 
 export class ApiError extends Error {
   status: number;
@@ -39,7 +40,9 @@ function parseErrorBody(body: string, status: number): string {
 export interface ApiOptions extends Omit<RequestInit, 'body'> { body?: unknown }
 
 export async function apiRequest<T>(path: string, options: ApiOptions = {}): Promise<T> {
-  const token = getToken();
+  // Auth0 access token takes precedence (tenant_id claim is injected by the
+  // Post-Login Action); fall back to the locally stored token for local auth.
+  const token = (await getAuth0AccessToken()) ?? getToken();
   const headers: Record<string, string> = { ...(options.headers as Record<string, string> | undefined) };
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = `Bearer ${token}`;

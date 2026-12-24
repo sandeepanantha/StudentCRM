@@ -2,8 +2,9 @@ using System.ComponentModel.DataAnnotations;
 
 namespace StudentCrm.Domain.Entities;
 
-public class Enrollment
+public class Enrollment : IMustHaveTenant
 {
+    public string TenantId { get; set; } = string.Empty;
     public int Id { get; private set; }
     
     [Required]

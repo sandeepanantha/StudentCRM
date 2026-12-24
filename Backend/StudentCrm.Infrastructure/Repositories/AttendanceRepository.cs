@@ -21,7 +21,7 @@ public class AttendanceRepository : IAttendanceRepository
 
     public async Task<AttendanceRecord?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
-        return await _context.AttendanceRecords.FindAsync(new object[] { id }, cancellationToken);
+        return await _context.AttendanceRecords.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
     }
 
     public async Task<AttendanceRecord> AddAsync(AttendanceRecord attendance, CancellationToken cancellationToken = default)
@@ -48,7 +48,7 @@ public class AttendanceRepository : IAttendanceRepository
 
     public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
-        var attendance = await _context.AttendanceRecords.FindAsync(new object[] { id }, cancellationToken);
+        var attendance = await _context.AttendanceRecords.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
         if (attendance is null)
             return false;
 

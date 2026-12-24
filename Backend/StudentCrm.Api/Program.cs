@@ -1,5 +1,8 @@
 using System.Text;
+using Microsoft.AspNetCore.Http;
+using StudentCrm.Api.Middleware;
 using Microsoft.EntityFrameworkCore;
+using StudentCrm.Infrastructure.Security;
 using StudentCrm.Application.Interfaces;
 using StudentCrm.Domain.Entities;
 
@@ -15,8 +18,13 @@ builder.Services.AddOpenApi();
 
 // Persistence: register the AppDbContext (Postgres via ConnectionStrings:DefaultConnection)
 // and wire the repositories.
-builder.Services.AddDbContext<StudentCrm.Infrastructure.Persistence.AppDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+builder.Services.AddDbContext<StudentCrm.Infrastructure.Persistence.AppDbContext>((sp, _) =>
+    new StudentCrm.Infrastructure.Persistence.AppDbContext(
+        new Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<StudentCrm.Infrastructure.Persistence.AppDbContext>()
+            .UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"))
+            .AddInterceptors(new StudentCrm.Infrastructure.Persistence.TenantRlsInterceptor(sp.GetRequiredService<ITenantContext>()))
+            .Options,
+        sp.GetRequiredService<ITenantContext>()));
 
 builder.Services.AddScoped<IStudentRepository, StudentCrm.Infrastructure.Repositories.StudentRepository>();
 builder.Services.AddScoped<IInstructorRepository, StudentCrm.Infrastructure.Repositories.InstructorRepository>();
@@ -26,6 +34,9 @@ builder.Services.AddScoped<IGradeEntryRepository, StudentCrm.Infrastructure.Repo
 builder.Services.AddScoped<IEnrollmentRepository, StudentCrm.Infrastructure.Repositories.EnrollmentRepository>();
 builder.Services.AddScoped<IUserRepository, StudentCrm.Infrastructure.Repositories.UserRepository>();
 builder.Services.AddSingleton<IPasswordHasher, StudentCrm.Infrastructure.Security.PasswordHasher>();
+builder.Services.AddScoped<ITenantContext, TenantContext>();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ITenantProvider, StudentCrm.Api.Security.HttpTenantProvider>();
 
 // JWT authentication. Configure Jwt:Secret (>= 32 bytes) in appsettings / environment;
 // a dev-only fallback is used in Development so `dotnet run` works out of the box.
@@ -42,24 +53,65 @@ builder.Services.AddSingleton<ITokenService>(new StudentCrm.Infrastructure.Secur
     issuer: builder.Configuration["Jwt:Issuer"] ?? "StudentCrm",
     audience: builder.Configuration["Jwt:Audience"] ?? "StudentCrm"));
 
-builder.Services.AddAuthentication("Bearer")
-    .AddJwtBearer(options =>
+// Auth0 JWT bearer (primary, zero-trust tenant source). When Auth0:Domain /
+// Auth0:Audience are configured, Auth0 tokens are validated against the
+// tenant's OpenID Connect discovery document (issuer + audience + signature).
+// The local HMAC "Bearer" scheme is retained for AuthController login/register
+// until Auth0 replaces local accounts.
+var auth0Domain = builder.Configuration["Auth0:Domain"]?.TrimEnd('/');
+var auth0Audience = builder.Configuration["Auth0:Audience"];
+var auth0Configured = !string.IsNullOrWhiteSpace(auth0Domain) && !string.IsNullOrWhiteSpace(auth0Audience);
+
+var authentication = builder.Services.AddAuthentication(options =>
+{
+    options.DefaultAuthenticateScheme = auth0Configured ? "Auth0" : "Bearer";
+    options.DefaultChallengeScheme = auth0Configured ? "Auth0" : "Bearer";
+});
+if (auth0Configured)
+{
+    authentication.AddJwtBearer("Auth0", options =>
     {
-        options.TokenValidationParameters = new Microsoft.IdentityModel.Tokens.TokenValidationParameters
-        {
-            ValidIssuer = builder.Configuration["Jwt:Issuer"] ?? "StudentCrm",
-            ValidAudience = builder.Configuration["Jwt:Audience"] ?? "StudentCrm",
-            // Without this, JwtBearer cannot validate tokens signed by
-            // JwtTokenService: it returns 401 "The signature key was not found".
-            IssuerSigningKey = new Microsoft.IdentityModel.Tokens.SymmetricSecurityKey(
-                Encoding.UTF8.GetBytes(jwtSecret)),
-            ValidateIssuerSigningKey = true,
-            RequireExpirationTime = true,
-            ClockSkew = TimeSpan.FromMinutes(5)
-        };
+        options.Authority = $"https://{auth0Domain}/";
+        options.Audience = auth0Audience;
         options.RequireHttpsMetadata = builder.Environment.IsProduction();
     });
-builder.Services.AddAuthorization();
+}
+authentication.AddJwtBearer("Bearer", options =>
+{
+    options.TokenValidationParameters = new Microsoft.IdentityModel.Tokens.TokenValidationParameters
+    {
+        ValidIssuer = builder.Configuration["Jwt:Issuer"] ?? "StudentCrm",
+        ValidAudience = builder.Configuration["Jwt:Audience"] ?? "StudentCrm",
+        // Without this, JwtBearer cannot validate tokens signed by
+        // JwtTokenService: it returns 401 "The signature key was not found".
+        IssuerSigningKey = new Microsoft.IdentityModel.Tokens.SymmetricSecurityKey(
+            Encoding.UTF8.GetBytes(jwtSecret)),
+        ValidateIssuerSigningKey = true,
+        RequireExpirationTime = true,
+        ClockSkew = TimeSpan.FromMinutes(5)
+    };
+    options.RequireHttpsMetadata = builder.Environment.IsProduction();
+});
+
+// Authorization policies: roles and permissions injected by the Auth0
+// Post-Login Action (Auth0Claims.Roles / Auth0Claims.Permissions).
+// FallbackPolicy makes authentication required by default; anonymous
+// endpoints must opt out explicitly with [AllowAnonymous].
+builder.Services.AddAuthorization(options =>
+{
+    options.FallbackPolicy = new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+    options.AddPolicy("RequireAuth", p => p.RequireAuthenticatedUser());
+    options.AddPolicy("TenantAdmin", p => p.RequireAuthenticatedUser()
+        .RequireClaim(StudentCrm.Infrastructure.Security.Auth0Claims.Roles, "TenantAdmin"));
+    options.AddPolicy("TenantMember", p => p.RequireAuthenticatedUser()
+        .RequireClaim(StudentCrm.Infrastructure.Security.Auth0Claims.Roles, "TenantMember", "TenantAdmin"));
+    options.AddPolicy("Permission:read:records", p => p.RequireAuthenticatedUser()
+        .RequireClaim(StudentCrm.Infrastructure.Security.Auth0Claims.Permissions, "read:records"));
+    options.AddPolicy("Permission:write:records", p => p.RequireAuthenticatedUser()
+        .RequireClaim(StudentCrm.Infrastructure.Security.Auth0Claims.Permissions, "write:records"));
+});
 
 var app = builder.Build();
 
@@ -92,8 +144,19 @@ if (!dbContext.GradeLevels.Any())
 dbContext.SaveChanges();
 
 // Seed sample login accounts (development only — change these passwords).
-// Idempotent: skips accounts whose username already exists.
-SeedSampleUsers(dbContext, scope.ServiceProvider.GetRequiredService<IPasswordHasher>());
+// Idempotent: skips accounts whose username already exists. Run under a
+// resolved "system" tenant so AppDbContext's fail-closed guard stamps
+// seed users instead of rejecting the writes.
+var seedTenantContext = scope.ServiceProvider.GetRequiredService<ITenantContext>();
+seedTenantContext.SetTenant("system");
+try
+{
+    SeedSampleUsers(dbContext, scope.ServiceProvider.GetRequiredService<IPasswordHasher>());
+}
+finally
+{
+    seedTenantContext.Reset();
+}
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -103,7 +166,11 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+// Register audit logging middleware before authentication
+app.UseMiddleware<AuditLoggingMiddleware>();
+
 app.UseAuthentication();
+app.UseMiddleware<TenantContextMiddleware>();
 app.UseAuthorization();
 
 app.MapControllers();

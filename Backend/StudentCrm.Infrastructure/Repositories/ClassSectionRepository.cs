@@ -21,7 +21,7 @@ public class ClassSectionRepository : IClassSectionRepository
 
     public async Task<ClassSection?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
-        return await _context.ClassSections.FindAsync(new object[] { id }, cancellationToken);
+        return await _context.ClassSections.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
     }
 
     public async Task<ClassSection> AddAsync(ClassSection classSection, CancellationToken cancellationToken = default)
@@ -40,7 +40,7 @@ public class ClassSectionRepository : IClassSectionRepository
 
     public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
-        var classSection = await _context.ClassSections.FindAsync(new object[] { id }, cancellationToken);
+        var classSection = await _context.ClassSections.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
         if (classSection is null)
             return false;
 

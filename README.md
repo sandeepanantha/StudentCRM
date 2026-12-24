@@ -232,3 +232,52 @@ before I understood them, then re-read.
   quantization, MoE offloading, and Pi auto-compaction
 - [`Backend/PI_COMMANDS.md`](Backend/PI_COMMANDS.md) — the commands used:
   Pi configuration, inference servers, .NET, Docker
+
+## Local AWS (Floci), Kubernetes & Anomaly Detection
+
+### 1. Local stack (Docker Compose)
+```bash
+cp .env.example .env
+docker compose up --build        # frontend :5173, api :8090, postgres :5432
+```
+
+### 2. Kubernetes (Floci + backend + log-agent)
+```bash
+kubectl apply -f k8s/namespace.yaml
+kubectl apply -f k8s/floci.yaml        # floci/floci:latest on :4566
+kubectl apply -f k8s/backend.yaml      # postgres + backend (app=backend), AWS_ENDPOINT_URL=http://floci:4566
+kubectl apply -f k8s/frontend.yaml
+kubectl apply -f k8s/agent.yaml        # RBAC (pods, pods/log) + log-agent Deployment
+docker build -t studentcrm/log-agent:latest k8s-log-agent/
+docker build -t studentcrm/backend:latest Backend/
+```
+
+### 3. Floci bootstrap (S3 bucket + DynamoDB table)
+```bash
+bash scripts/floci_bootstrap.sh   # AWS_ENDPOINT_URL=http://localhost:4566, dummy keys, us-east-1
+```
+
+### 4. Structured auth logs
+Every `POST /api/auth/login` writes one single-line JSON object to stdout:
+`timestamp`, `service="backend"`, `event`, `username`, `user_id`, `source_ip`
+(first `X-Forwarded-For` entry, else `RemoteIpAddress`), `user_agent`,
+`failure_reason` (`invalid_password` / `unknown_user` / `account_locked` / `null`),
+`request_id`. Passwords/tokens are never logged. Check with:
+```bash
+docker logs api | grep auth.login
+kubectl logs -l app=backend -n studentcrm | grep auth.login
+```
+
+### 5. Anomaly-detection agent (`k8s-log-agent/`)
+Polls backend pods (`app=backend`) with `read_namespaced_pod_log`, rule-based
+pre-filter (≥5 failures / IP or user in 5 min, password spraying, success after
+failures, unusual hours, IP/User-Agent shifts), then LLM triage via
+`LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL` (OpenAI-compatible). Alerts for
+medium/high/critical go by SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`,
+`SMTP_PASS`, `ALERT_TO_EMAIL`) or SES when `SES_ENABLED=true`. Cooldown per
+`(attack_pattern, source_ip, username)` prevents duplicate alerts.
+
+### 6. End-to-end simulation
+```bash
+python scripts/simulate_anomalies.py   # normal login, brute force, credential stuffing
+```
