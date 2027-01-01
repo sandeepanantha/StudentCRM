@@ -130,6 +130,37 @@ Sample users (seeded on startup and in `Database/seed/seed.sql`; **development o
 - Docker (for containerized deployment)
 - PostgreSQL database
 
+## Formal Verification (TLA+)
+
+Concurrency bugs in enrollment and student updates are hard to catch
+with unit and integration tests alone: they depend on the interleaving
+of simultaneous requests, and a test that runs one request at a time
+never sees them. We therefore model the enrollment and update handlers
+in TLA+ and exhaustively check them with the TLC model checker before
+and alongside the .NET / PostgreSQL implementation, so subtle timing
+bugs (stale reads, double claims, lost updates) surface as
+counterexample traces rather than production incidents.
+
+What we verify, in `specs/tla/` (plus a minimal smoke test at the
+repository root):
+
+- **Concurrency & race conditions** — preventing double-booking and
+  capacity overruns during simultaneous requests, such as two requests
+  claiming the last seat in a class section (the `xmin`-guarded
+  check-then-claim in `StudentCrm.tla`).
+- **Lost-update protection** — verifying that optimistic concurrency
+  control (row-version / `xmin` guards) and database locking semantics
+  reject stale writes instead of overwriting committed values
+  (`NoLostUpdate` in `StudentCrm.tla` and `LostUpdate.tla`).
+- **Distributed & multi-tenant flows** — ensuring multi-step
+  check-then-commit workflows, conflict handling and retries, and
+  tenant-isolation invariants (`TenantIsolation`, `UniqueNaturalKey`)
+  hold under arbitrary interleavings across tenants.
+
+See the [TLA+ verification guide](./docs/tla-verification.md) for how
+to run TLC locally and in CI, the full spec inventory, and how to read
+counterexample traces.
+
 ## API Documentation
 
 The API includes Swagger/OpenAPI documentation available at:

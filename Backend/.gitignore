@@ -82,3 +82,15 @@ log/
 # Secrets
 secrets.json
 secrets.*.json
+
+# TLA+ (TLC) — generated state caches, fingerprints and traces;
+# regenerated on every run. Specs (*.tla, *.cfg) and skills/ are source,
+# so they stay committed.
+**/states/
+*.st
+*.fp
+*_TTrace_*.tla
+*.ttrace
+
+# TLA+ toolchain binary (download separately; do not commit the jar)
+tla2tools.jar
