@@ -40,9 +40,13 @@ public class GradeEntryRepository : IGradeEntryRepository
     }
 
     public async Task<GradeEntry> UpdateAsync(GradeEntry gradeEntry, CancellationToken cancellationToken = default)
+        => await UpdateAsync(gradeEntry, gradeEntry.Version, cancellationToken);
+
+    public async Task<GradeEntry> UpdateAsync(GradeEntry gradeEntry, long expectedVersion, CancellationToken cancellationToken = default)
     {
-        _context.GradeEntries.Update(gradeEntry);
-        await _context.SaveChangesAsync(cancellationToken);
+        await VersionedUpdateHelper.SaveAsync(_context, gradeEntry, expectedVersion,
+            () => _context.GradeEntries.AsNoTracking().FirstOrDefaultAsync(x => x.Id == gradeEntry.Id, cancellationToken),
+            nameof(GradeEntry), gradeEntry.Id, cancellationToken);
         return gradeEntry;
     }
 

@@ -12,6 +12,9 @@ public class EnrollmentConfiguration : IEntityTypeConfiguration<Enrollment>
 
         builder.HasKey(e => e.Id);
 
+        // Duplicate enrollment prevention (natural key, per tenant).
+        builder.HasIndex(e => new { e.TenantId, e.ClassSectionId, e.StudentId }).IsUnique();
+
         builder.Property(e => e.EnrollmentDate)
             .IsRequired();
 

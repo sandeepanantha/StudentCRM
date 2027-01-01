@@ -15,6 +15,7 @@ public class AppDbContext : DbContext
     public DbSet<AttendanceRecord> AttendanceRecords { get; set; } = null!;
     public DbSet<GradeEntry> GradeEntries { get; set; } = null!;
     public DbSet<User> Users { get; set; } = null!;
+    public DbSet<Booking> Bookings { get; set; } = null!;
 
     public AppDbContext(DbContextOptions<AppDbContext> options)
         : base(options)
@@ -50,6 +51,7 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<AttendanceRecord>().HasQueryFilter(a => CurrentTenantId != null && a.TenantId == CurrentTenantId);
         modelBuilder.Entity<GradeEntry>().HasQueryFilter(g => CurrentTenantId != null && g.TenantId == CurrentTenantId);
         modelBuilder.Entity<User>().HasQueryFilter(u => CurrentTenantId != null && u.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Booking>().HasQueryFilter(b => CurrentTenantId != null && b.TenantId == CurrentTenantId);
 
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
     }

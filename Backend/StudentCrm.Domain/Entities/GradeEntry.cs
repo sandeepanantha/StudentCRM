@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace StudentCrm.Domain.Entities;
 
-public class GradeEntry : IMustHaveTenant
+public class GradeEntry : IMustHaveTenant, IVersionedEntity
 {
     public string TenantId { get; set; } = string.Empty;
     public int Id { get; private set; }
@@ -20,6 +20,8 @@ public class GradeEntry : IMustHaveTenant
     public string? LetterGrade { get; private set; }
     public DateOnly Date { get; private set; }
     public string? Notes { get; private set; }
+    /// <summary>Optimistic-concurrency token; starts at 1, increments on each successful update.</summary>
+    public long Version { get; set; } = 1;
     
     // Navigation properties
     public ClassSection ClassSection { get; set; } = null!;

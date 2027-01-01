@@ -98,4 +98,15 @@ public static class PostgresFixture
 
         return new AppDbContext(options);
     }
+
+    /// <summary>Creates a context with a resolved tenant (query filters + stamping active).</summary>
+    public static (AppDbContext Db, StudentCrm.Infrastructure.Security.TenantContext Tenant) CreateContextForTenant(string tenantId)
+    {
+        var tenant = new StudentCrm.Infrastructure.Security.TenantContext();
+        tenant.SetTenant(tenantId);
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseNpgsql(_connectionString)
+            .Options;
+        return (new AppDbContext(options, tenant), tenant);
+    }
 }

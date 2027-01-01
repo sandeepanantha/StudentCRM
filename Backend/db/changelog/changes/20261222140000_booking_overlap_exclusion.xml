@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/migration" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/migration http://schemas.liquibase.org/dbchangelog-liquibase-4.33.xsd">
+    <changeSet id="booking-btree-gist-extension" author="studentcrm">
+        <comment>Enable btree_gist extension for range exclusion constraints</comment>
+        <sql>CREATE EXTENSION IF NOT EXISTS btree_gist</sql>
+        <rollback>DROP EXTENSION IF EXISTS btree_gist</rollback>
+    </changeSet>
+    <changeSet id="booking-overlap-exclusion" author="studentcrm">
+        <comment>Exclusion constraint: no overlapping booking per tenant+instructor (half-open tstzrange)</comment>
+        <sql>
+            ALTER TABLE bookings
+                ADD CONSTRAINT ex_booking_instructor_no_overlap
+                EXCLUDE USING gist
+                (tenant_id WITH =, instructor_id WITH =, tstzrange(start_time, end_time) WITH &&)
+        </sql>
+        <rollback>ALTER TABLE bookings DROP CONSTRAINT IF EXISTS ex_booking_instructor_no_overlap</rollback>
+    </changeSet>
+</databaseChangeLog>

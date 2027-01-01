@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Mvc;
 using StudentCrm.Application.DTOs;
 using StudentCrm.Application.Interfaces;
 using StudentCrm.Domain.Entities;
+using StudentCrm.Domain.Exceptions;
+using StudentCrm.Api.Concurrency;
 
 namespace StudentCrm.Api.Controllers;
 
@@ -31,7 +33,9 @@ public class StudentsController : ControllerBase
     public async Task<ActionResult<StudentResponse>> GetById(Guid id)
     {
         var student = await _studentRepository.GetByIdAsync(id);
-        return student is null ? NotFound() : Ok(ToResponse(student));
+        if (student is null) return NotFound();
+        Response.Headers.ETag = ETagHelper.Format(student.Version);
+        return Ok(ToResponse(student));
     }
 
     // POST /api/students
@@ -89,8 +93,23 @@ public class StudentsController : ControllerBase
             student.IsActive = request.IsActive.Value;
         }
 
-        var updatedStudent = await _studentRepository.UpdateAsync(student);
-        return Ok(ToResponse(updatedStudent));
+        var ifMatch = ETagHelper.Parse(Request.Headers.IfMatch.ToString());
+        var expectedVersion = ifMatch ?? request.Version ?? student.Version;
+        try
+        {
+            var updatedStudent = await _studentRepository.UpdateAsync(student, expectedVersion);
+            Response.Headers.ETag = ETagHelper.Format(updatedStudent.Version);
+            return Ok(ToResponse(updatedStudent));
+        }
+        catch (ConcurrencyConflictException)
+        {
+            var current = await _studentRepository.GetByIdAsync(id);
+            if (current is null) return NotFound();
+            Response.Headers.ETag = ETagHelper.Format(current.Version);
+            return ifMatch is not null
+                ? StatusCode(StatusCodes.Status412PreconditionFailed, ToResponse(current))
+                : Conflict(ToResponse(current));
+        }
     }
 
     // DELETE /api/students/{id}
@@ -123,7 +142,8 @@ public class StudentsController : ControllerBase
         LastName = student.LastName,
         Email = student.Email,
         EnrollmentDate = student.EnrollmentDate,
-        IsActive = student.IsActive
+        IsActive = student.IsActive,
+        Version = student.Version
     };
 }
 

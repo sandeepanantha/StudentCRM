@@ -18,6 +18,11 @@ public class StudentConfiguration : IEntityTypeConfiguration<Student>
             .IsRequired()
             .HasMaxLength(100);
 
+        builder.Property(s => s.Version)
+            .HasColumnName("version")
+            .HasColumnType("bigint")
+            .IsConcurrencyToken();
+
         builder.Property(s => s.Email)
             .IsRequired()
             .HasMaxLength(255);

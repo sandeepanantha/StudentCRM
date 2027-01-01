@@ -13,11 +13,11 @@ public class AppDbContextTests
         using var db = new InfrastructureTestDb();
         var model = db.Context.Model;
 
-        Assert.HasCount(9, model.GetEntityTypes());
+        Assert.HasCount(10, model.GetEntityTypes());
         foreach (var clrType in new[]
         {
             typeof(Student), typeof(AcademicYear), typeof(GradeLevel), typeof(Instructor),
-            typeof(ClassSection), typeof(Enrollment), typeof(AttendanceRecord), typeof(GradeEntry), typeof(User)
+            typeof(ClassSection), typeof(Enrollment), typeof(AttendanceRecord), typeof(GradeEntry), typeof(User), typeof(Booking)
         })
         {
             Assert.IsNotNull(model.FindEntityType(clrType), $"{clrType.Name} should be mapped.");

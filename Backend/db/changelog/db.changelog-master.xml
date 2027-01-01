@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/migration" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/migration http://schemas.liquibase.org/dbchangelog-liquibase-4.33.xsd">
+    <include file="changes/20261222140000_booking_overlap_exclusion.xml" relativeToChangelogFile="true"/>
+    <include file="changes/20261223120000_add_version_columns.xml" relativeToChangelogFile="true"/>
+</databaseChangeLog>

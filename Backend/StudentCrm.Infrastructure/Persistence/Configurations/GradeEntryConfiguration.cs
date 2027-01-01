@@ -12,6 +12,11 @@ public class GradeEntryConfiguration : IEntityTypeConfiguration<GradeEntry>
 
         builder.HasKey(g => g.Id);
 
+        builder.Property(g => g.Version)
+            .HasColumnName("version")
+            .HasColumnType("bigint")
+            .IsConcurrencyToken();
+
         builder.Property(g => g.AssignmentName)
             .IsRequired()
             .HasMaxLength(200);

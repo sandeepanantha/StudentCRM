@@ -33,6 +33,7 @@ builder.Services.AddScoped<IAttendanceRepository, StudentCrm.Infrastructure.Repo
 builder.Services.AddScoped<IGradeEntryRepository, StudentCrm.Infrastructure.Repositories.GradeEntryRepository>();
 builder.Services.AddScoped<IEnrollmentRepository, StudentCrm.Infrastructure.Repositories.EnrollmentRepository>();
 builder.Services.AddScoped<IUserRepository, StudentCrm.Infrastructure.Repositories.UserRepository>();
+builder.Services.AddScoped<IEnrollmentService, StudentCrm.Infrastructure.Services.EnrollmentService>();
 builder.Services.AddSingleton<IPasswordHasher, StudentCrm.Infrastructure.Security.PasswordHasher>();
 builder.Services.AddScoped<ITenantContext, TenantContext>();
 builder.Services.AddHttpContextAccessor();

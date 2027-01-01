@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Mvc;
 using StudentCrm.Application.DTOs;
 using StudentCrm.Application.Interfaces;
 using StudentCrm.Domain.Entities;
+using StudentCrm.Domain.Exceptions;
+using StudentCrm.Api.Concurrency;
 
 namespace StudentCrm.Api.Controllers;
 
@@ -31,7 +33,9 @@ public class GradesController : ControllerBase
     public async Task<ActionResult<GradeResponse>> GetById(int id)
     {
         var gradeEntry = await _gradeEntryRepository.GetByIdAsync(id);
-        return gradeEntry is null ? NotFound() : Ok(ToResponse(gradeEntry));
+        if (gradeEntry is null) return NotFound();
+        Response.Headers.ETag = ETagHelper.Format(gradeEntry.Version);
+        return Ok(ToResponse(gradeEntry));
     }
 
     // GET /api/grades/student/{studentId}
@@ -115,8 +119,23 @@ public class GradesController : ControllerBase
             request.Notes ?? gradeEntry.Notes
         );
 
-        var updatedGradeEntry = await _gradeEntryRepository.UpdateAsync(gradeEntry);
-        return Ok(ToResponse(updatedGradeEntry));
+        var ifMatch = ETagHelper.Parse(Request.Headers.IfMatch.ToString());
+        var expectedVersion = ifMatch ?? request.Version ?? gradeEntry.Version;
+        try
+        {
+            var updatedGradeEntry = await _gradeEntryRepository.UpdateAsync(gradeEntry, expectedVersion);
+            Response.Headers.ETag = ETagHelper.Format(updatedGradeEntry.Version);
+            return Ok(ToResponse(updatedGradeEntry));
+        }
+        catch (ConcurrencyConflictException)
+        {
+            var current = await _gradeEntryRepository.GetByIdAsync(id);
+            if (current is null) return NotFound();
+            Response.Headers.ETag = ETagHelper.Format(current.Version);
+            return ifMatch is not null
+                ? StatusCode(StatusCodes.Status412PreconditionFailed, ToResponse(current))
+                : Conflict(ToResponse(current));
+        }
     }
 
     // DELETE /api/grades/{id}
@@ -136,6 +155,7 @@ public class GradesController : ControllerBase
         Score = gradeEntry.Score,
         LetterGrade = gradeEntry.LetterGrade,
         Date = gradeEntry.Date,
-        Notes = gradeEntry.Notes
+        Notes = gradeEntry.Notes,
+        Version = gradeEntry.Version
     };
 }

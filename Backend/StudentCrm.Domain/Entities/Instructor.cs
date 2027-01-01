@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace StudentCrm.Domain.Entities;
 
-public class Instructor : IMustHaveTenant
+public class Instructor : IMustHaveTenant, IVersionedEntity
 {
     public string TenantId { get; set; } = string.Empty;
     public int Id { get; private set; }
@@ -21,6 +21,8 @@ public class Instructor : IMustHaveTenant
     public string? PhoneNumber { get; private set; }
     
     public string? Department { get; private set; }
+    /// <summary>Optimistic-concurrency token; starts at 1, increments on each successful update.</summary>
+    public long Version { get; set; } = 1;
     
     private Instructor()
     {

@@ -18,6 +18,8 @@ public record UpdateInstructorRequest
     public string? Email { get; init; }
     public string? PhoneNumber { get; init; }
     public string? Department { get; init; }
+    /// <summary>Version the client read; stale values are rejected with 409.</summary>
+    public long? Version { get; init; }
 }
 
 public record InstructorResponse
@@ -29,4 +31,5 @@ public record InstructorResponse
     public string Email { get; init; } = string.Empty;
     public string? PhoneNumber { get; init; }
     public string? Department { get; init; }
+    public long Version { get; init; }
 }

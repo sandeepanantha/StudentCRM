@@ -39,9 +39,13 @@ public class StudentRepository : IStudentRepository
     }
 
     public async Task<Student> UpdateAsync(Student student, CancellationToken cancellationToken = default)
+        => await UpdateAsync(student, student.Version, cancellationToken);
+
+    public async Task<Student> UpdateAsync(Student student, long expectedVersion, CancellationToken cancellationToken = default)
     {
-        _context.Students.Update(student);
-        await _context.SaveChangesAsync(cancellationToken);
+        await VersionedUpdateHelper.SaveAsync(_context, student, expectedVersion,
+            () => _context.Students.AsNoTracking().FirstOrDefaultAsync(x => x.Id == student.Id, cancellationToken),
+            nameof(Student), student.Id, cancellationToken);
         return student;
     }
 
@@ -61,7 +65,9 @@ public class StudentRepository : IStudentRepository
         if (student == null) throw new ArgumentException("Student not found", nameof(studentId));
         
         student.PromoteToGradeLevel(gradeLevelId);
-        await _context.SaveChangesAsync(cancellationToken);
+        await VersionedUpdateHelper.SaveAsync(_context, student, student.Version,
+            () => _context.Students.AsNoTracking().FirstOrDefaultAsync(x => x.Id == studentId, cancellationToken),
+            nameof(Student), studentId, cancellationToken);
         return student;
     }
 }

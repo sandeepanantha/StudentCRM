@@ -36,7 +36,7 @@ public class ConstraintEnforcementTests
     [TestMethod]
     public async Task DuplicateStudentEmail_IsRejectedByDatabase()
     {
-        await using var context = PostgresFixture.CreateContext();
+        var (context, _) = PostgresFixture.CreateContextForTenant("constraint-tests"); using var ctx = context;
 
         // A unique email per run keeps this test independent of any leftover data.
         var email = $"duplicate-{Guid.NewGuid():N}@school.edu";
@@ -58,7 +58,7 @@ public class ConstraintEnforcementTests
     [TestMethod]
     public async Task DistinctStudentEmails_AreAcceptedByDatabase()
     {
-        await using var context = PostgresFixture.CreateContext();
+        var (context, _) = PostgresFixture.CreateContextForTenant("constraint-tests"); using var ctx = context;
 
         var suffix = Guid.NewGuid().ToString("N");
         context.Students.Add(new Student { FirstName = "Unique", LastName = "One", Email = $"one-{suffix}@school.edu" });
@@ -77,7 +77,7 @@ public class ConstraintEnforcementTests
     [TestMethod]
     public async Task AttendanceRecord_WithMissingClassSection_IsRejectedByForeignKey()
     {
-        await using var context = PostgresFixture.CreateContext();
+        var (context, _) = PostgresFixture.CreateContextForTenant("constraint-tests"); using var ctx = context;
 
         // A non-zero ClassSectionId that no ClassSection row references. StudentId has
         // no navigation (and therefore no FK — see AttendanceRecordConfiguration), so the
@@ -101,7 +101,7 @@ public class ConstraintEnforcementTests
     [TestMethod]
     public async Task AttendanceRecord_WithExistingClassSection_IsAcceptedByDatabase()
     {
-        await using var context = PostgresFixture.CreateContext();
+        var (context, _) = PostgresFixture.CreateContextForTenant("constraint-tests"); using var ctx = context;
 
         // ClassSection requires valid AcademicYearId / GradeLevelId FKs, so seed those
         // first and save them to obtain their generated ids.

@@ -20,6 +20,8 @@ public record UpdateGradeRequest
     public string? LetterGrade { get; init; }
     public DateOnly? Date { get; init; }
     public string? Notes { get; init; }
+    /// <summary>Version the client read; stale values are rejected with 409.</summary>
+    public long? Version { get; init; }
 }
 
 public record GradeResponse
@@ -32,4 +34,5 @@ public record GradeResponse
     public string? LetterGrade { get; init; }
     public DateOnly Date { get; init; }
     public string? Notes { get; init; }
+    public long Version { get; init; }
 }

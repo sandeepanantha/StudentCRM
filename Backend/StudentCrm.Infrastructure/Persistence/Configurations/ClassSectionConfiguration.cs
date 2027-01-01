@@ -28,6 +28,13 @@ public class ClassSectionConfiguration : IEntityTypeConfiguration<ClassSection>
         builder.Property(c => c.IsActive)
             .IsRequired();
 
+        builder.Property(c => c.EnrolledCount)
+            .IsRequired()
+            .HasDefaultValue(0);
+
+        // Optimistic concurrency via PostgreSQL xmin system column.
+        builder.Property<uint>("xmin").IsRowVersion();
+
         // Configure relationships
         builder.HasOne(c => c.AcademicYear)
             .WithMany()

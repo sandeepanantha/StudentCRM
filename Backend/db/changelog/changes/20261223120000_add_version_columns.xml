@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeSet
+    xmlns="http://www.liquibase.org/changelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/changelog http://www.liquibase.org/changelog/changelog.xsd"
+    author="student-crm">
+
+    <!-- Optimistic-concurrency token for Student, Instructor and GradeEntry.
+         Existing rows default to version 1; each successful update increments it.
+         No pessimistic row locks: EF Core IsConcurrencyToken checks the version
+         in the UPDATE's WHERE clause. -->
+    <changeSet id="add-version-columns-optimistic-concurrency" author="student-crm">
+        <sql>
+            ALTER TABLE "Students" ADD COLUMN version BIGINT NOT NULL DEFAULT 1;
+            ALTER TABLE "Instructors" ADD COLUMN version BIGINT NOT NULL DEFAULT 1;
+            ALTER TABLE "GradeEntries" ADD COLUMN version BIGINT NOT NULL DEFAULT 1;
+        </sql>
+        <rollback>
+            ALTER TABLE "GradeEntries" DROP COLUMN IF EXISTS version;
+            ALTER TABLE "Instructors" DROP COLUMN IF EXISTS version;
+            ALTER TABLE "Students" DROP COLUMN IF EXISTS version;
+        </rollback>
+    </changeSet>
+</databaseChangeSet>

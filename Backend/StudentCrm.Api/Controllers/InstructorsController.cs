@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Mvc;
 using StudentCrm.Application.DTOs;
 using StudentCrm.Application.Interfaces;
 using StudentCrm.Domain.Entities;
+using StudentCrm.Domain.Exceptions;
+using StudentCrm.Api.Concurrency;
 
 namespace StudentCrm.Api.Controllers;
 
@@ -31,7 +33,9 @@ public class InstructorsController : ControllerBase
     public async Task<ActionResult<InstructorResponse>> GetById(int id)
     {
         var instructor = await _instructorRepository.GetByIdAsync(id);
-        return instructor is null ? NotFound() : Ok(ToResponse(instructor));
+        if (instructor is null) return NotFound();
+        Response.Headers.ETag = ETagHelper.Format(instructor.Version);
+        return Ok(ToResponse(instructor));
     }
 
     // POST /api/instructors
@@ -71,8 +75,23 @@ public class InstructorsController : ControllerBase
             request.Department ?? instructor.Department
         );
 
-        var updatedInstructor = await _instructorRepository.UpdateAsync(instructor);
-        return Ok(ToResponse(updatedInstructor));
+        var ifMatch = ETagHelper.Parse(Request.Headers.IfMatch.ToString());
+        var expectedVersion = ifMatch ?? request.Version ?? instructor.Version;
+        try
+        {
+            var updatedInstructor = await _instructorRepository.UpdateAsync(instructor, expectedVersion);
+            Response.Headers.ETag = ETagHelper.Format(updatedInstructor.Version);
+            return Ok(ToResponse(updatedInstructor));
+        }
+        catch (ConcurrencyConflictException)
+        {
+            var current = await _instructorRepository.GetByIdAsync(id);
+            if (current is null) return NotFound();
+            Response.Headers.ETag = ETagHelper.Format(current.Version);
+            return ifMatch is not null
+                ? StatusCode(StatusCodes.Status412PreconditionFailed, ToResponse(current))
+                : Conflict(ToResponse(current));
+        }
     }
 
     // DELETE /api/instructors/{id}
@@ -91,6 +110,7 @@ public class InstructorsController : ControllerBase
         MiddleName = instructor.MiddleName,
         Email = instructor.Email,
         PhoneNumber = instructor.PhoneNumber,
-        Department = instructor.Department
+        Department = instructor.Department,
+        Version = instructor.Version
     };
 }

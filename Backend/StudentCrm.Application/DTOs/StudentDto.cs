@@ -16,6 +16,8 @@ public record UpdateStudentRequest
     public string? Email { get; init; }
     public DateTime? EnrollmentDate { get; init; }
     public bool? IsActive { get; init; }
+    /// <summary>Version the client read; stale values are rejected with 409.</summary>
+    public long? Version { get; init; }
 }
 
 public record StudentResponse
@@ -26,4 +28,5 @@ public record StudentResponse
     public string Email { get; init; } = string.Empty;
     public DateTime EnrollmentDate { get; init; }
     public bool IsActive { get; init; }
+    public long Version { get; init; }
 }

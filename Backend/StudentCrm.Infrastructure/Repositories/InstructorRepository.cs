@@ -32,9 +32,13 @@ public class InstructorRepository : IInstructorRepository
     }
 
     public async Task<Instructor> UpdateAsync(Instructor instructor, CancellationToken cancellationToken = default)
+        => await UpdateAsync(instructor, instructor.Version, cancellationToken);
+
+    public async Task<Instructor> UpdateAsync(Instructor instructor, long expectedVersion, CancellationToken cancellationToken = default)
     {
-        _context.Instructors.Update(instructor);
-        await _context.SaveChangesAsync(cancellationToken);
+        await VersionedUpdateHelper.SaveAsync(_context, instructor, expectedVersion,
+            () => _context.Instructors.AsNoTracking().FirstOrDefaultAsync(x => x.Id == instructor.Id, cancellationToken),
+            nameof(Instructor), instructor.Id, cancellationToken);
         return instructor;
     }
 

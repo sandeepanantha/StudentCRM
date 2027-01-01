@@ -27,6 +27,10 @@ public class ClassSection : IMustHaveTenant
     public ClassStatus Status { get; private set; } = ClassStatus.Active;
     public bool IsActive { get; private set; }
     public int MaxCapacity { get; set; } = 0;
+    /// <summary>Active enrollments; invariant: MaxCapacity == 0 (unlimited) or EnrolledCount &lt;= MaxCapacity.</summary>
+    public int EnrolledCount { get; set; }
+    /// <summary>PostgreSQL system column used for EF Core optimistic concurrency (xmin).</summary>
+    public uint xmin { get; set; }
     
     // Navigation properties
     public AcademicYear AcademicYear { get; set; } = null!;
@@ -63,6 +67,15 @@ public class ClassSection : IMustHaveTenant
         IsActive = isActive;
         
         Validate();
+    }
+
+    /// <summary>Atomically claims one seat. Throws <see cref="StudentCrm.Domain.Exceptions.CapacityExceededException"/> when full.</summary>
+    public void IncrementEnrolledCount()
+    {
+        if (MaxCapacity > 0 && EnrolledCount >= MaxCapacity)
+            throw new StudentCrm.Domain.Exceptions.CapacityExceededException(
+                "Class has reached maximum capacity.");
+        EnrolledCount++;
     }
 
     public void AssignInstructor(int instructorId)

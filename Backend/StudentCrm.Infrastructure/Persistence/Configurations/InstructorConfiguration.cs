@@ -12,6 +12,11 @@ public class InstructorConfiguration : IEntityTypeConfiguration<Instructor>
 
         builder.HasKey(i => i.Id);
 
+        builder.Property(i => i.Version)
+            .HasColumnName("version")
+            .HasColumnType("bigint")
+            .IsConcurrencyToken();
+
         builder.Property(i => i.FirstName)
             .IsRequired()
             .HasMaxLength(100);
